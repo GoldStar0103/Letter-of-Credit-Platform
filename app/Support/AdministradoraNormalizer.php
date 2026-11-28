@@ -14,7 +14,6 @@ namespace App\Support;
  * The client confirmed the groups below are genuinely different suppliers
  * (not the same brand written differently), so they are intentionally left
  * UNMERGED — each raw value becomes its own administradora:
- *   - CNP vs "CNP - Embracon" / "CNP-Embracon" vs EMBRACON/Embracon
  *   - PORTO (-> Porto Seguro) vs "PORTO AF" vs "PORTO VP"
  *   - MAGALU (-> Magalu) vs "MAGALU - F"
  * "PORTO BANK" was also confirmed (2026-11-27) to just be a mistake in the
@@ -25,6 +24,11 @@ namespace App\Support;
  * fine as distinct administradoras. Merging the junção feature only allows
  * cards from the SAME administradora, so a wrong merge here would silently
  * let incompatible cards be joined.
+ *
+ * Also confirmed by the client (2026-11-28):
+ *   - "CNP" merged into Embracon; the current name is "CNP - Embracon".
+ *   - "Sicoob" is the current name; "Unicoob" is the old one for the same
+ *     administradora.
  */
 class AdministradoraNormalizer
 {
@@ -43,7 +47,8 @@ class AdministradoraNormalizer
         'Porto Seguro' => ['PORTO', 'Porto Seguro', 'PORTO BANK'],
         'Embracon' => ['EMBRACON', 'Embracon'],
         'Banco do Brasil' => ['BBRASIL', 'Banco do Brasil'],
-        'CNP - Embracon' => ['CNP - Embracon', 'CNP-Embracon'],
+        'CNP - Embracon' => ['CNP - Embracon', 'CNP-Embracon', 'CNP'],
+        'Sicoob' => ['SICOOB', 'Sicoob', 'UNICOOB', 'Unicoob'],
     ];
 
     /** @var array<string, string>|null lazily built reverse lookup: trimmed raw value => canonical nome */

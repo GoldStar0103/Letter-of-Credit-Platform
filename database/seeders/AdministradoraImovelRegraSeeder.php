@@ -22,11 +22,13 @@ use Illuminate\Support\Str;
  * aren't in any carta import so far; they're created here anyway so the
  * rule isn't lost when their cartas eventually show up.
  *
- * NOT covered by this PDF at all: ANCORA, CNP (standalone), MYCON,
- * PORTO AF, PORTO VP, SICOOB, VOLKSWAGEM EMBRACON. Two of those (CNP and
- * SICOOB) already have real "Imóveis" cartas in the catalog — flagged to
- * the client, still unconfirmed, so no rule is written for them and they
- * stay out of every imovel_subtipo search until she answers.
+ * The 'UNICOOB' key below resolves through AdministradoraNormalizer to
+ * "Sicoob" (confirmed 2026-11-28: Sicoob is the current name, Unicoob the
+ * old one for the same administradora), so this rule also covers cartas
+ * imported under either raw name.
+ *
+ * NOT covered by this PDF at all: ANCORA, MYCON, PORTO AF, PORTO VP,
+ * VOLKSWAGEM EMBRACON.
  */
 class AdministradoraImovelRegraSeeder extends Seeder
 {

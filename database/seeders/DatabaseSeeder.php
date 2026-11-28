@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(CategoriaSeeder::class);
         $this->call(AdministradoraImovelRegraSeeder::class);
+        $this->call(AdministradoraVeiculoRegraSeeder::class);
 
         User::factory()->create([
             'name' => 'Admin Cotapro',

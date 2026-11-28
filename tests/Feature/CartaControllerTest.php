@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Administradora;
 use App\Models\AdministradoraImovelRegra;
+use App\Models\AdministradoraVeiculoRegra;
 use App\Models\Carta;
 use App\Models\Categoria;
 use App\Models\User;
@@ -99,6 +100,54 @@ class CartaControllerTest extends TestCase
         Carta::factory()->create(['status' => 'disponivel']);
 
         $response = $this->actingAs(User::factory()->create())->getJson('/cartas?imovel_subtipo=invalido');
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'data');
+    }
+
+    public function test_filtra_veiculos_por_subtipo_conforme_a_regra_da_administradora(): void
+    {
+        $categoriaVeiculos = Categoria::factory()->create();
+
+        $administradoraComPainelSolar = Administradora::factory()->create();
+        AdministradoraVeiculoRegra::query()->create([
+            'administradora_id' => $administradoraComPainelSolar->id,
+            'subtipo' => 'painel_solar',
+            'aceita' => true,
+        ]);
+
+        $administradoraSemPainelSolar = Administradora::factory()->create();
+        AdministradoraVeiculoRegra::query()->create([
+            'administradora_id' => $administradoraSemPainelSolar->id,
+            'subtipo' => 'painel_solar',
+            'aceita' => false,
+        ]);
+
+        $cartaComPainelSolar = Carta::factory()->create([
+            'status' => 'disponivel',
+            'categoria_id' => $categoriaVeiculos->id,
+            'administradora_id' => $administradoraComPainelSolar->id,
+        ]);
+        Carta::factory()->create([
+            'status' => 'disponivel',
+            'categoria_id' => $categoriaVeiculos->id,
+            'administradora_id' => $administradoraSemPainelSolar->id,
+        ]);
+
+        $response = $this->actingAs(User::factory()->create())->getJson(
+            "/cartas?categoria_id={$categoriaVeiculos->id}&veiculo_subtipo=painel_solar"
+        );
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'data');
+        $response->assertJsonPath('data.0.id', $cartaComPainelSolar->id);
+    }
+
+    public function test_veiculo_subtipo_invalido_e_ignorado(): void
+    {
+        Carta::factory()->create(['status' => 'disponivel']);
+
+        $response = $this->actingAs(User::factory()->create())->getJson('/cartas?veiculo_subtipo=invalido');
 
         $response->assertOk();
         $response->assertJsonCount(1, 'data');

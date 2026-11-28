@@ -20,8 +20,11 @@ class AdministradoraNormalizerTest extends TestCase
             'Caixa abreviado' => ['CAIXA', 'Caixa Consórcios'],
             'Caixa Consórcios por extenso em caixa alta' => ['CAIXA CONSÓRCIOS', 'Caixa Consórcios'],
             'CNP-Embracon sem espaço' => ['CNP-Embracon', 'CNP - Embracon'],
+            'CNP sozinho é CNP - Embracon (fusão confirmada pelo cliente)' => ['CNP', 'CNP - Embracon'],
             'Porto Bank é Porto Seguro (erro confirmado pelo cliente)' => ['PORTO BANK', 'Porto Seguro'],
             'HS Consórcio no singular (regras adm imóveis.pdf)' => ['HS CONSÓRCIO', 'HS Consórcios'],
+            'Sicoob em caixa alta' => ['SICOOB', 'Sicoob'],
+            'Unicoob é o nome antigo da Sicoob (confirmado pelo cliente)' => ['UNICOOB', 'Sicoob'],
         ];
     }
 
@@ -32,13 +35,12 @@ class AdministradoraNormalizerTest extends TestCase
     }
 
     /**
-     * CNP e Embracon seguem como administradoras separadas (confirmado pelo
-     * cliente), então não devem cair no mesmo nome canônico de "CNP -
-     * Embracon".
+     * Embracon segue como administradora separada de "CNP - Embracon"
+     * (confirmado pelo cliente): a fusão deu um nome novo à CNP, mas não fez
+     * da Embracon "sozinha" a mesma coisa.
      */
-    public function test_cnp_e_embracon_isolados_nao_se_misturam(): void
+    public function test_embracon_isolada_nao_se_mistura_com_cnp_embracon(): void
     {
-        $this->assertSame('CNP', AdministradoraNormalizer::canonicalName('CNP'));
         $this->assertSame('Embracon', AdministradoraNormalizer::canonicalName('EMBRACON'));
     }
 

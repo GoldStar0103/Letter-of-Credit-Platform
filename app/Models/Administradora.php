@@ -35,6 +35,11 @@ class Administradora extends Model
         return $this->hasMany(AdministradoraImovelRegra::class);
     }
 
+    public function veiculoRegras(): HasMany
+    {
+        return $this->hasMany(AdministradoraVeiculoRegra::class);
+    }
+
     /**
      * Whether this administradora's "Imóveis" cartas can be used for the
      * given subtipo (ver AdministradoraImovelRegra::SUBTIPOS) — a rule of
@@ -44,5 +49,25 @@ class Administradora extends Model
     public function aceitaImovel(string $subtipo): bool
     {
         return (bool) $this->imovelRegras()->where('subtipo', $subtipo)->value('aceita');
+    }
+
+    /**
+     * Whether this administradora's "Veículos" cartas podem ser alienadas
+     * para o subtipo dado (ver AdministradoraVeiculoRegra::SUBTIPOS). Mesma
+     * regra do aceitaImovel(): sem linha confirmada, retorna false.
+     */
+    public function aceitaVeiculo(string $subtipo): bool
+    {
+        return (bool) $this->veiculoRegras()->where('subtipo', $subtipo)->value('aceita');
+    }
+
+    /**
+     * Detalhes completos da regra (limite de ano, só novos, garantia
+     * extra) para exibir ao corretor — null quando não há regra confirmada
+     * para esse subtipo.
+     */
+    public function regraVeiculo(string $subtipo): ?AdministradoraVeiculoRegra
+    {
+        return $this->veiculoRegras()->where('subtipo', $subtipo)->first();
     }
 }
