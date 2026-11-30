@@ -39,7 +39,7 @@ class PropostaJuncaoService
      * Entre administradoras que atingem o alvo, fica com a de melhor total
      * no critério do objetivo; nenhuma atingindo, fica com a mais próxima.
      *
-     * @param  array{categoria_id?: ?int, administradora_id?: ?int, imovel_subtipo?: ?string, veiculo_subtipo?: ?string, credito_desejado: float, entrada_maxima?: ?float, parcela_maxima?: ?float}  $criterios
+     * @param  array{categoria_id?: ?int, administradora_id?: ?int, imovel_subtipo?: ?string, veiculo_subtipo?: ?string, ano_fabricacao?: ?int, credito_desejado: float, entrada_maxima?: ?float, parcela_maxima?: ?float}  $criterios
      * @return array<string, array{cartas: BaseCollection<int, Carta>, administradora: Administradora, credito_total: float, entrada_total: float, parcela_total: float, saldo_devedor_total: float, atingiu_credito: bool, tem_dado_real: bool}|null>
      */
     public function gerar(array $criterios): array
@@ -57,7 +57,7 @@ class PropostaJuncaoService
     }
 
     /**
-     * @param  array{categoria_id?: ?int, administradora_id?: ?int, imovel_subtipo?: ?string, veiculo_subtipo?: ?string}  $criterios
+     * @param  array{categoria_id?: ?int, administradora_id?: ?int, imovel_subtipo?: ?string, veiculo_subtipo?: ?string, ano_fabricacao?: ?int}  $criterios
      * @return Collection<int, Carta>
      */
     private function cartasElegiveis(array $criterios): Collection
@@ -68,12 +68,8 @@ class PropostaJuncaoService
             ->whereNotNull('categoria_id')
             ->when($criterios['categoria_id'] ?? null, fn ($query, $categoriaId) => $query->where('categoria_id', $categoriaId))
             ->when($criterios['administradora_id'] ?? null, fn ($query, $administradoraId) => $query->where('administradora_id', $administradoraId))
-            ->when($criterios['imovel_subtipo'] ?? null, function ($query, $subtipo) {
-                $query->whereHas('administradora.imovelRegras', fn ($regra) => $regra->where('subtipo', $subtipo)->where('aceita', true));
-            })
-            ->when($criterios['veiculo_subtipo'] ?? null, function ($query, $subtipo) {
-                $query->whereHas('administradora.veiculoRegras', fn ($regra) => $regra->where('subtipo', $subtipo)->where('aceita', true));
-            })
+            ->doImovelSubtipo($criterios['imovel_subtipo'] ?? null)
+            ->doVeiculoSubtipo($criterios['veiculo_subtipo'] ?? null, $criterios['ano_fabricacao'] ?? null)
             ->get();
     }
 

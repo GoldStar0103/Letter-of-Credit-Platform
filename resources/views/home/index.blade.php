@@ -48,6 +48,12 @@
             </div>
 
             <div>
+                <x-input-label for="ano_fabricacao">Ano de fabricação (Veículos)</x-input-label>
+                <x-text-input id="ano_fabricacao" name="ano_fabricacao" type="number" min="1900" max="2100"
+                    value="{{ request('ano_fabricacao') }}" placeholder="Ex: 2020" class="mt-1" />
+            </div>
+
+            <div>
                 <x-input-label for="credito_desejado">Crédito desejado (R$)</x-input-label>
                 <x-text-input id="credito_desejado" name="credito_desejado" type="number" min="0" step="0.01"
                     value="{{ request('credito_desejado') }}" placeholder="Ex: 300000" class="mt-1" required />

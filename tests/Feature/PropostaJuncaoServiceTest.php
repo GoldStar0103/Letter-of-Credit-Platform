@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Administradora;
+use App\Models\AdministradoraVeiculoRegra;
 use App\Models\Carta;
 use App\Models\Categoria;
 use App\Services\PropostaJuncaoService;
@@ -195,6 +196,33 @@ class PropostaJuncaoServiceTest extends TestCase
 
         $this->assertTrue($propostas['menor_parcela']['cartas']->contains('id', $cartaAlvo->id));
         $this->assertSame(1, $propostas['menor_parcela']['cartas']->count());
+    }
+
+    public function test_respeita_o_filtro_de_ano_de_fabricacao(): void
+    {
+        $categoria = Categoria::factory()->create();
+
+        $administradoraComLimite = Administradora::factory()->create();
+        AdministradoraVeiculoRegra::query()->create([
+            'administradora_id' => $administradoraComLimite->id,
+            'subtipo' => 'carro_leve',
+            'aceita' => true,
+            'limite_ano_fabricacao' => 2018,
+        ]);
+        Carta::factory()->create([
+            'categoria_id' => $categoria->id,
+            'administradora_id' => $administradoraComLimite->id,
+            'credito' => 100_000,
+        ]);
+
+        // Carro de 2015 é mais velho que o limite (2018) dessa administradora.
+        $propostas = $this->propostaJuncaoService->gerar([
+            'veiculo_subtipo' => 'carro_leve',
+            'ano_fabricacao' => 2015,
+            'credito_desejado' => 100_000,
+        ]);
+
+        $this->assertNull($propostas['menor_parcela']);
     }
 
     public function test_respeita_o_teto_de_entrada_maxima(): void

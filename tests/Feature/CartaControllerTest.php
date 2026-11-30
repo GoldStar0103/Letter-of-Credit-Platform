@@ -175,6 +175,59 @@ class CartaControllerTest extends TestCase
         $response->assertJsonCount(1, 'data');
     }
 
+    public function test_filtra_veiculos_por_ano_de_fabricacao_conforme_o_limite_da_regra(): void
+    {
+        $categoriaVeiculos = Categoria::factory()->create();
+
+        $administradoraComLimite = Administradora::factory()->create();
+        AdministradoraVeiculoRegra::query()->create([
+            'administradora_id' => $administradoraComLimite->id,
+            'subtipo' => 'carro_leve',
+            'aceita' => true,
+            'limite_ano_fabricacao' => 2018,
+        ]);
+
+        $administradoraSemLimite = Administradora::factory()->create();
+        AdministradoraVeiculoRegra::query()->create([
+            'administradora_id' => $administradoraSemLimite->id,
+            'subtipo' => 'carro_leve',
+            'aceita' => true,
+        ]);
+
+        $cartaComLimite = Carta::factory()->create([
+            'status' => 'disponivel',
+            'categoria_id' => $categoriaVeiculos->id,
+            'administradora_id' => $administradoraComLimite->id,
+        ]);
+        $cartaSemLimite = Carta::factory()->create([
+            'status' => 'disponivel',
+            'categoria_id' => $categoriaVeiculos->id,
+            'administradora_id' => $administradoraSemLimite->id,
+        ]);
+
+        $usuario = User::factory()->create();
+
+        // Carro de 2015 é mais velho que o limite (2018) da primeira
+        // administradora, então ela some; a sem limite continua aceitando.
+        $respostaCarroAntigo = $this->actingAs($usuario)->getJson(
+            "/cartas?categoria_id={$categoriaVeiculos->id}&veiculo_subtipo=carro_leve&ano_fabricacao=2015"
+        );
+        $respostaCarroAntigo->assertOk();
+        $respostaCarroAntigo->assertJsonCount(1, 'data');
+        $respostaCarroAntigo->assertJsonPath('data.0.id', $cartaSemLimite->id);
+
+        // Carro de 2020 atende o limite das duas.
+        $respostaCarroNovo = $this->actingAs($usuario)->getJson(
+            "/cartas?categoria_id={$categoriaVeiculos->id}&veiculo_subtipo=carro_leve&ano_fabricacao=2020"
+        );
+        $respostaCarroNovo->assertOk();
+        $respostaCarroNovo->assertJsonCount(2, 'data');
+        $this->assertEqualsCanonicalizing(
+            [$cartaComLimite->id, $cartaSemLimite->id],
+            collect($respostaCarroNovo->json('data'))->pluck('id')->all()
+        );
+    }
+
     public function test_ordena_por_menor_entrada(): void
     {
         $cartaCara = Carta::factory()->create(['status' => 'disponivel', 'entrada' => 90_000]);

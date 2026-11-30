@@ -33,6 +33,7 @@ class HomeController extends Controller
                 'administradora_id' => $request->integer('administradora_id') ?: null,
                 'imovel_subtipo' => $request->string('imovel_subtipo')->toString() ?: null,
                 'veiculo_subtipo' => $request->string('veiculo_subtipo')->toString() ?: null,
+                'ano_fabricacao' => $request->integer('ano_fabricacao') ?: null,
                 'credito_desejado' => $creditoDesejado,
                 'entrada_maxima' => $request->float('entrada_maxima') ?: null,
                 'parcela_maxima' => $request->float('parcela_maxima') ?: null,

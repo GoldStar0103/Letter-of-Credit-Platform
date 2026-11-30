@@ -35,7 +35,9 @@ class CartaController extends Controller
      * (ver AdministradoraImovelRegra::SUBTIPOS), e veiculo_subtipo filtra
      * cartas de Veículos pela regra equivalente (ver
      * AdministradoraVeiculoRegra::SUBTIPOS) — nenhum dos dois é um campo da
-     * carta.
+     * carta. ano_fabricacao refina o subtipo de veículo pelo
+     * limite_ano_fabricacao da regra (ver briefing: "subcategorias, ex: ano
+     * de fabricação do carro") — só tem efeito junto de um veiculo_subtipo.
      *
      * ordenar_por aceita um dos valores de self::COLUNAS_ORDENACAO; sem
      * isso, mantém o comportamento padrão (mais recentes primeiro).
@@ -47,24 +49,15 @@ class CartaController extends Controller
     {
         $imovelSubtipo = $request->string('imovel_subtipo')->toString();
         $veiculoSubtipo = $request->string('veiculo_subtipo')->toString();
+        $anoFabricacao = $request->integer('ano_fabricacao') ?: null;
         $colunaOrdenacao = self::COLUNAS_ORDENACAO[$request->string('ordenar_por')->toString()] ?? null;
 
         $cartas = Carta::query()
             ->with(['categoria', 'administradora'])
             ->when($request->integer('categoria_id'), fn ($query, $categoriaId) => $query->where('categoria_id', $categoriaId))
             ->when($request->integer('administradora_id'), fn ($query, $administradoraId) => $query->where('administradora_id', $administradoraId))
-            ->when(in_array($imovelSubtipo, AdministradoraImovelRegra::SUBTIPOS, true), function ($query) use ($imovelSubtipo) {
-                $query->whereHas(
-                    'administradora.imovelRegras',
-                    fn ($q) => $q->where('subtipo', $imovelSubtipo)->where('aceita', true)
-                );
-            })
-            ->when(in_array($veiculoSubtipo, AdministradoraVeiculoRegra::SUBTIPOS, true), function ($query) use ($veiculoSubtipo) {
-                $query->whereHas(
-                    'administradora.veiculoRegras',
-                    fn ($q) => $q->where('subtipo', $veiculoSubtipo)->where('aceita', true)
-                );
-            })
+            ->doImovelSubtipo($imovelSubtipo)
+            ->doVeiculoSubtipo($veiculoSubtipo, $anoFabricacao)
             ->where('status', $request->string('status')->toString() ?: 'disponivel')
             ->when($colunaOrdenacao, fn ($query, $coluna) => $query->orderBy($coluna), fn ($query) => $query->latest())
             ->paginate($request->integer('per_page', 25));

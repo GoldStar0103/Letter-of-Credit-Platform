@@ -56,6 +56,13 @@
                 </x-select>
             </div>
 
+            <div>
+                <x-input-label for="ano_fabricacao">Ano de fabricação (Veículos)</x-input-label>
+                <x-text-input id="ano_fabricacao" name="ano_fabricacao" type="number" min="1900" max="2100"
+                    value="{{ request('ano_fabricacao') }}" placeholder="Ex: 2020" class="mt-1" />
+                <p class="mt-1 text-xs text-slate-500">Só filtra junto com um subtipo de veículo selecionado acima.</p>
+            </div>
+
             <div class="flex items-end gap-2">
                 <x-button type="submit" class="w-full">Filtrar</x-button>
                 <x-button href="{{ route('cartas.index') }}" variant="secondary" class="w-full">Limpar</x-button>
