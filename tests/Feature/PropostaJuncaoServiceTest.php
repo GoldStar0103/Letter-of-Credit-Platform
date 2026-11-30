@@ -117,6 +117,38 @@ class PropostaJuncaoServiceTest extends TestCase
         $this->assertSame(500.0, $proposta['parcela_total']);
     }
 
+    public function test_administradora_sem_nenhum_dado_do_objetivo_nao_vence_uma_com_dado_real(): void
+    {
+        $categoria = Categoria::factory()->create();
+
+        // Administradora A: só tem carta sem valor_parcela — soma 0, mas
+        // é um 0 "falso" (falta dado), não devia ganhar da administradora
+        // B só por "0 < 5000".
+        $administradoraSemDado = Administradora::factory()->create();
+        Carta::factory()->create([
+            'categoria_id' => $categoria->id,
+            'administradora_id' => $administradoraSemDado->id,
+            'credito' => 100_000,
+            'valor_parcela' => null,
+        ]);
+
+        $administradoraComDado = Administradora::factory()->create();
+        Carta::factory()->create([
+            'categoria_id' => $categoria->id,
+            'administradora_id' => $administradoraComDado->id,
+            'credito' => 100_000,
+            'valor_parcela' => 5_000,
+        ]);
+
+        $propostas = $this->propostaJuncaoService->gerar(['credito_desejado' => 100_000]);
+
+        $proposta = $propostas['menor_parcela'];
+
+        $this->assertSame($administradoraComDado->id, $proposta['administradora']->id);
+        $this->assertTrue($proposta['tem_dado_real']);
+        $this->assertSame(5_000.0, $proposta['parcela_total']);
+    }
+
     public function test_nao_combina_cartas_de_administradoras_diferentes(): void
     {
         $categoria = Categoria::factory()->create();

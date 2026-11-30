@@ -40,7 +40,7 @@ class PropostaJuncaoService
      * no critério do objetivo; nenhuma atingindo, fica com a mais próxima.
      *
      * @param  array{categoria_id?: ?int, administradora_id?: ?int, imovel_subtipo?: ?string, veiculo_subtipo?: ?string, credito_desejado: float, entrada_maxima?: ?float, parcela_maxima?: ?float}  $criterios
-     * @return array<string, array{cartas: BaseCollection<int, Carta>, administradora: Administradora, credito_total: float, entrada_total: float, parcela_total: float, saldo_devedor_total: float, atingiu_credito: bool}|null>
+     * @return array<string, array{cartas: BaseCollection<int, Carta>, administradora: Administradora, credito_total: float, entrada_total: float, parcela_total: float, saldo_devedor_total: float, atingiu_credito: bool, tem_dado_real: bool}|null>
      */
     public function gerar(array $criterios): array
     {
@@ -81,7 +81,7 @@ class PropostaJuncaoService
      * @param  Collection<int, Carta>  $cartas
      * @param  array{campo_carta: string, campo_total: string}  $config
      * @param  array{entrada_maxima?: ?float, parcela_maxima?: ?float}  $criterios
-     * @return array{cartas: BaseCollection<int, Carta>, administradora: Administradora, credito_total: float, entrada_total: float, parcela_total: float, saldo_devedor_total: float, atingiu_credito: bool}|null
+     * @return array{cartas: BaseCollection<int, Carta>, administradora: Administradora, credito_total: float, entrada_total: float, parcela_total: float, saldo_devedor_total: float, atingiu_credito: bool, tem_dado_real: bool}|null
      */
     private function melhorProposta(Collection $cartas, float $creditoDesejado, array $config, array $criterios): ?array
     {
@@ -122,7 +122,7 @@ class PropostaJuncaoService
      *
      * @param  BaseCollection<int, Carta>  $grupo
      * @param  array{campo_carta: string, campo_total: string}  $config
-     * @return array{cartas: BaseCollection<int, Carta>, administradora: Administradora, credito_total: float, entrada_total: float, parcela_total: float, saldo_devedor_total: float, atingiu_credito: bool}|null
+     * @return array{cartas: BaseCollection<int, Carta>, administradora: Administradora, credito_total: float, entrada_total: float, parcela_total: float, saldo_devedor_total: float, atingiu_credito: bool, tem_dado_real: bool}|null
      */
     private function montarCombinacaoGulosa(BaseCollection $grupo, float $creditoDesejado, array $config): ?array
     {
@@ -165,13 +165,21 @@ class PropostaJuncaoService
             'parcela_total' => (float) $selecionadas->sum('valor_parcela'),
             'saldo_devedor_total' => (float) $selecionadas->sum('saldo_devedor'),
             'atingiu_credito' => $creditoAcumulado >= $creditoDesejado,
+            'tem_dado_real' => $selecionadas->contains(fn (Carta $carta) => $carta->{$campoCarta} !== null),
         ];
     }
 
     /**
-     * @param  array{atingiu_credito: bool, ...}|null  $atual
-     * @param  array{atingiu_credito: bool, ...}  $candidato
-     * @return array{atingiu_credito: bool, ...}
+     * Prioriza, nessa ordem: (1) quem atinge o crédito desejado, (2) quem
+     * tem ao menos uma carta com o dado real do objetivo — senão um grupo
+     * inteiro sem o dado (soma 0) venceria um grupo com dado real só por
+     * "0 < qualquer número positivo", o mesmo problema que
+     * montarCombinacaoGulosa resolve dentro de cada grupo, um nível acima
+     * — e só então (3) o menor total no critério do objetivo.
+     *
+     * @param  array{atingiu_credito: bool, tem_dado_real: bool, ...}|null  $atual
+     * @param  array{atingiu_credito: bool, tem_dado_real: bool, ...}  $candidato
+     * @return array{atingiu_credito: bool, tem_dado_real: bool, ...}
      */
     private function melhorEntre(?array $atual, array $candidato, string $campoTotal): array
     {
@@ -181,6 +189,10 @@ class PropostaJuncaoService
 
         if ($candidato['atingiu_credito'] !== $atual['atingiu_credito']) {
             return $candidato['atingiu_credito'] ? $candidato : $atual;
+        }
+
+        if ($candidato['tem_dado_real'] !== $atual['tem_dado_real']) {
+            return $candidato['tem_dado_real'] ? $candidato : $atual;
         }
 
         return $candidato[$campoTotal] < $atual[$campoTotal] ? $candidato : $atual;

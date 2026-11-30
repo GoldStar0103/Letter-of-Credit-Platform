@@ -92,6 +92,10 @@
                             <x-badge tone="amber" class="mt-2 self-start">não atinge o crédito desejado — mostrando a combinação mais próxima</x-badge>
                         @endunless
 
+                        @unless ($proposta['tem_dado_real'])
+                            <x-badge tone="amber" class="mt-2 self-start">nenhuma carta disponível informa esse dado — valor abaixo é só estimativa</x-badge>
+                        @endunless
+
                         <dl class="mt-4 space-y-2 text-sm">
                             <div class="flex justify-between">
                                 <dt class="text-slate-500">Crédito total</dt>
