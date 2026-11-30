@@ -18,12 +18,13 @@
 
         <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
-                <a href="{{ route('cartas.index') }}" class="flex items-center gap-2.5 font-semibold text-slate-900">
+                <a href="{{ route('home') }}" class="flex items-center gap-2.5 font-semibold text-slate-900">
                     <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">CC</span>
                     <span>Cartas Contempladas</span>
                 </a>
 
                 <nav class="flex flex-wrap items-center gap-1 text-sm">
+                    <a href="{{ route('home') }}" class="{{ $navLink('home') }}">Buscar crédito</a>
                     <a href="{{ route('cartas.index') }}" class="{{ $navLink('cartas.*') }}">Catálogo</a>
                     <a href="{{ route('juncoes.index') }}" class="{{ $navLink('juncoes.*') }}">Junções</a>
                     <a href="{{ route('administradoras.index') }}" class="{{ $navLink('administradoras.*') }}">Administradoras</a>

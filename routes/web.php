@@ -8,13 +8,14 @@ use App\Http\Controllers\AdministradoraController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CartaController;
 use App\Http\Controllers\FichaController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\JuncaoController;
 use App\Http\Controllers\NotificacaoController;
 use App\Http\Controllers\ReservaController;
 use App\Http\Controllers\ReservaDocumentoController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/cartas');
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
