@@ -24,6 +24,8 @@ class ReservaPaginaTest extends TestCase
         $response->assertViewIs('reservas.index');
         $response->assertSee('C777');
         $response->assertSee('Compartilhar no WhatsApp');
+        $response->assertSee('Copiar');
+        $response->assertSee('data-copy-target', false);
     }
 
     public function test_reservar_pelo_formulario_redireciona_para_minhas_reservas(): void

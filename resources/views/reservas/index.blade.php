@@ -34,9 +34,11 @@
                         @endif
                     </div>
 
-                    <pre class="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs text-slate-700">{{ $resumo }}</pre>
+                    <pre id="resumo-{{ $reserva->id }}" class="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs text-slate-700">{{ $resumo }}</pre>
 
                     <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                        <x-button type="button" data-copy-target="#resumo-{{ $reserva->id }}" variant="secondary" size="sm">Copiar</x-button>
+
                         <x-button href="https://wa.me/?text={{ rawurlencode($resumo) }}" target="_blank" variant="success" size="sm">Compartilhar no WhatsApp</x-button>
 
                         <x-button href="{{ route('reservas.documentos.show', $reserva->documentos_token) }}" variant="secondary" size="sm">Link de documentos</x-button>
