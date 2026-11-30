@@ -27,6 +27,9 @@ class CartaResource extends JsonResource
             'valor_parcela' => $this->valor_parcela,
             'status' => $this->status,
             'data_atualizacao' => $this->data_atualizacao?->toDateString(),
+            // Selo de confiança pro corretor (ver proposta: "passa confiança
+            // num mercado em que o cliente desconfia de golpe").
+            'atualizada_hoje' => $this->atualizadaHoje(),
         ];
     }
 }

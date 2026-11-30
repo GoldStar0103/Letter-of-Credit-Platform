@@ -107,4 +107,19 @@ class ImportacaoControllerTest extends TestCase
         $this->assertDatabaseHas('cartas', ['id' => $cartaAntiga->id]);
         $this->assertDatabaseMissing('cartas', ['codigo' => 'NOVA-001']);
     }
+
+    public function test_arquivo_maior_que_10mb_e_rejeitado(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $response = $this->actingAs($admin)->post('/admin/importacoes', [
+            'arquivo' => UploadedFile::fake()->create(
+                'cartas-semanal.xlsx',
+                10241,
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            ),
+        ]);
+
+        $response->assertSessionHasErrors('arquivo');
+    }
 }

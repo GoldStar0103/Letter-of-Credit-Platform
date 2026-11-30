@@ -3,6 +3,7 @@
 @section('title', 'Entrar')
 
 @section('content')
+    <div class="mx-auto max-w-sm">
     <h1 class="mb-6 text-2xl font-semibold">Entrar</h1>
 
     @if ($errors->any())
@@ -37,4 +38,5 @@
             Entrar
         </button>
     </form>
+    </div>
 @endsection

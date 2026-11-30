@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Carta extends Model implements Reservavel
@@ -57,11 +56,6 @@ class Carta extends Model implements Reservavel
     public function juncoes(): BelongsToMany
     {
         return $this->belongsToMany(Juncao::class, 'juncao_carta');
-    }
-
-    public function historico(): HasMany
-    {
-        return $this->hasMany(ValorHistory::class);
     }
 
     public function reservas(): MorphMany

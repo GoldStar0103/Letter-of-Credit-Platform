@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Administradora;
 use App\Models\Carta;
+use App\Models\Juncao;
 use App\Models\Reserva;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,6 +29,64 @@ class ReservaFluxoTest extends TestCase
         $response->assertJsonPath('data.status', 'ativa');
         $response->assertJsonPath('data.entrada_final', '54000.00');
         $this->assertSame('reservada', $carta->refresh()->status);
+    }
+
+    public function test_resumo_da_reserva_de_uma_carta_traz_codigo_administradora_e_entrada_final(): void
+    {
+        $administradora = Administradora::factory()->create(['nome' => 'Porto Seguro']);
+        $carta = Carta::factory()->create([
+            'status' => 'disponivel',
+            'codigo' => 'C23L',
+            'administradora_id' => $administradora->id,
+            'credito' => 100_000,
+            'entrada' => 50_000,
+        ]);
+
+        $response = $this->actingAs(User::factory()->create())->postJson('/reservas', [
+            'tipo' => 'carta',
+            'id' => $carta->id,
+            'comissao_pct' => 4,
+        ]);
+
+        $response->assertCreated();
+        $resumo = $response->json('data.resumo');
+        $this->assertStringContainsString('Porto Seguro', $resumo);
+        $this->assertStringContainsString('C23L', $resumo);
+        $this->assertStringContainsString('54.000,00', $resumo);
+        $this->assertStringStartsWith('https://wa.me/?text=', $response->json('data.whatsapp_link'));
+    }
+
+    public function test_resumo_da_reserva_de_uma_juncao_lista_as_cartas_membro(): void
+    {
+        $administradora = Administradora::factory()->create();
+        $juncao = Juncao::factory()->create(['administradora_id' => $administradora->id]);
+        $juncao->cartas()->attach(Carta::factory()->create(['codigo' => 'A1', 'status' => 'disponivel', 'administradora_id' => $administradora->id]));
+        $juncao->cartas()->attach(Carta::factory()->create(['codigo' => 'A2', 'status' => 'disponivel', 'administradora_id' => $administradora->id]));
+
+        $response = $this->actingAs(User::factory()->create())->postJson('/reservas', [
+            'tipo' => 'juncao',
+            'id' => $juncao->id,
+            'comissao_pct' => 4,
+        ]);
+
+        $response->assertCreated();
+        $resumo = $response->json('data.resumo');
+        $this->assertStringContainsString('A1, A2', $resumo);
+        $this->assertStringContainsString('Junção', $resumo);
+    }
+
+    public function test_comissao_acima_de_5_porcento_e_rejeitada(): void
+    {
+        $carta = Carta::factory()->create(['status' => 'disponivel']);
+
+        $response = $this->actingAs(User::factory()->create())->postJson('/reservas', [
+            'tipo' => 'carta',
+            'id' => $carta->id,
+            'comissao_pct' => 6,
+        ]);
+
+        $response->assertJsonValidationErrors('comissao_pct');
+        $this->assertSame('disponivel', $carta->refresh()->status);
     }
 
     public function test_reservar_uma_carta_ja_reservada_retorna_conflito(): void

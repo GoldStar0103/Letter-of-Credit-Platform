@@ -21,8 +21,8 @@ class ReservarItemRequest extends FormRequest
         return [
             'tipo' => ['required', Rule::in(['carta', 'juncao'])],
             'id' => ['required', 'integer'],
-            'comissao_pct' => ['required', 'numeric', 'min:0', 'max:100'],
-            'minutos_expiracao' => ['nullable', 'integer', 'min:1'],
+            // Comissão do corretor: 0% a 5% sobre o crédito, confirmado pelo cliente.
+            'comissao_pct' => ['required', 'numeric', 'min:0', 'max:5'],
         ];
     }
 }

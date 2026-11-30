@@ -6,6 +6,7 @@ use App\Models\Carta;
 use App\Models\Reserva;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Reserva>
@@ -30,6 +31,7 @@ class ReservaFactory extends Factory
             'entrada_final' => fake()->randomFloat(2, 10_000, 100_000),
             'status' => 'ativa',
             'expira_em' => now()->addMinutes(30),
+            'documentos_token' => Str::random(40),
         ];
     }
 

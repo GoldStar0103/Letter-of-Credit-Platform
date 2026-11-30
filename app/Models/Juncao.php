@@ -52,6 +52,16 @@ class Juncao extends Model implements Reservavel
         return (float) $this->cartas()->sum('cartas.entrada');
     }
 
+    public function totalSaldoDevedor(): float
+    {
+        return (float) $this->cartas()->sum('cartas.saldo_devedor');
+    }
+
+    public function totalParcela(): float
+    {
+        return (float) $this->cartas()->sum('cartas.valor_parcela');
+    }
+
     public function estaDisponivel(): bool
     {
         return $this->status === 'disponivel';

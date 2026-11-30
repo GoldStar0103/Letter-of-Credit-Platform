@@ -8,12 +8,12 @@ use Tests\TestCase;
 class ExampleTest extends TestCase
 {
     /**
-     * A basic test example.
+     * A página inicial redireciona pro catálogo público de cartas.
      */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_a_raiz_redireciona_para_o_catalogo(): void
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        $response->assertRedirect('/cartas');
     }
 }

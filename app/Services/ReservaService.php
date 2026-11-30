@@ -8,10 +8,15 @@ use App\Models\Juncao;
 use App\Models\Reserva;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ReservaService
 {
-    private const MINUTOS_EXPIRACAO_PADRAO = 30;
+    /**
+     * Confirmado pelo cliente (2026-11-27): a reserva trava a carta por 24
+     * horas e libera sozinha se o corretor não avançar.
+     */
+    private const MINUTOS_EXPIRACAO_PADRAO = 60 * 24;
 
     /**
      * Commission is a percentage of CRÉDITO (not of entrada), added on top
@@ -66,6 +71,10 @@ class ReservaService
                 'entrada_final' => $this->calcularEntradaFinal($itemTravado, $comissaoPct),
                 'status' => 'ativa',
                 'expira_em' => now()->addMinutes($minutosExpiracao ?? self::MINUTOS_EXPIRACAO_PADRAO),
+                // Link público (ver ReservaDocumentoController) que o
+                // corretor manda pro cliente final enviar os documentos da
+                // pré-análise, sem precisar de login.
+                'documentos_token' => Str::random(40),
             ]);
         });
     }

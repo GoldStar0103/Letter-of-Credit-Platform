@@ -28,6 +28,28 @@ class CartaControllerTest extends TestCase
         $response->assertJsonPath('data.0.status', 'disponivel');
     }
 
+    public function test_marca_atualizada_hoje_quando_a_data_de_atualizacao_e_hoje(): void
+    {
+        Carta::factory()->create(['status' => 'disponivel', 'data_atualizacao' => now()]);
+        Carta::factory()->create(['status' => 'disponivel', 'data_atualizacao' => now()->subDays(3)]);
+
+        $response = $this->getJson('/cartas');
+
+        $response->assertOk();
+        $marcadas = collect($response->json('data'))->pluck('atualizada_hoje');
+        $this->assertEqualsCanonicalizing([true, false], $marcadas->all());
+    }
+
+    public function test_catalogo_e_visivel_sem_login(): void
+    {
+        Carta::factory()->create(['status' => 'disponivel']);
+
+        $response = $this->getJson('/cartas');
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'data');
+    }
+
     public function test_filtra_por_categoria_e_administradora(): void
     {
         $categoria = Categoria::factory()->create();
@@ -148,6 +170,52 @@ class CartaControllerTest extends TestCase
         Carta::factory()->create(['status' => 'disponivel']);
 
         $response = $this->actingAs(User::factory()->create())->getJson('/cartas?veiculo_subtipo=invalido');
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'data');
+    }
+
+    public function test_ordena_por_menor_entrada(): void
+    {
+        $cartaCara = Carta::factory()->create(['status' => 'disponivel', 'entrada' => 90_000]);
+        $cartaBarata = Carta::factory()->create(['status' => 'disponivel', 'entrada' => 10_000]);
+        $cartaMedia = Carta::factory()->create(['status' => 'disponivel', 'entrada' => 50_000]);
+
+        $response = $this->getJson('/cartas?ordenar_por=entrada');
+
+        $response->assertOk();
+        $response->assertJsonPath('data.0.id', $cartaBarata->id);
+        $response->assertJsonPath('data.1.id', $cartaMedia->id);
+        $response->assertJsonPath('data.2.id', $cartaCara->id);
+    }
+
+    public function test_ordena_por_menor_parcela(): void
+    {
+        $parcelaAlta = Carta::factory()->create(['status' => 'disponivel', 'valor_parcela' => 5_000]);
+        $parcelaBaixa = Carta::factory()->create(['status' => 'disponivel', 'valor_parcela' => 500]);
+
+        $response = $this->getJson('/cartas?ordenar_por=parcela');
+
+        $response->assertJsonPath('data.0.id', $parcelaBaixa->id);
+        $response->assertJsonPath('data.1.id', $parcelaAlta->id);
+    }
+
+    public function test_ordena_por_menor_saldo_devedor(): void
+    {
+        $saldoAlto = Carta::factory()->create(['status' => 'disponivel', 'saldo_devedor' => 200_000]);
+        $saldoBaixo = Carta::factory()->create(['status' => 'disponivel', 'saldo_devedor' => 20_000]);
+
+        $response = $this->getJson('/cartas?ordenar_por=saldo_devedor');
+
+        $response->assertJsonPath('data.0.id', $saldoBaixo->id);
+        $response->assertJsonPath('data.1.id', $saldoAlto->id);
+    }
+
+    public function test_ordenar_por_invalido_e_ignorado(): void
+    {
+        Carta::factory()->create(['status' => 'disponivel']);
+
+        $response = $this->getJson('/cartas?ordenar_por=inventado');
 
         $response->assertOk();
         $response->assertJsonCount(1, 'data');

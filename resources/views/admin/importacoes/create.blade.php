@@ -3,13 +3,8 @@
 @section('title', 'Importar cartas')
 
 @section('content')
-    <div class="mb-6 flex items-center justify-between">
-        <h1 class="text-2xl font-semibold">Importar cartas da semana</h1>
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="text-sm text-gray-500 hover:text-gray-700">Sair</button>
-        </form>
-    </div>
+    <div class="mx-auto max-w-xl">
+    <h1 class="mb-6 text-2xl font-semibold">Importar cartas da semana</h1>
 
     <p class="mb-6 text-sm text-gray-600">
         Suba a planilha (.xlsx) com as cartas disponíveis desta semana. Isso substitui
@@ -47,4 +42,5 @@
             Importar
         </button>
     </form>
+    </div>
 @endsection

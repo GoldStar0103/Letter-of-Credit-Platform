@@ -18,7 +18,7 @@ class UploadCartasRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'arquivo' => ['required', 'file', 'mimes:xlsx,xls'],
+            'arquivo' => ['required', 'file', 'mimes:xlsx,xls', 'max:10240'],
             'dry_run' => ['sometimes', 'boolean'],
         ];
     }

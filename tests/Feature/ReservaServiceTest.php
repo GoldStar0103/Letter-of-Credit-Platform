@@ -58,6 +58,19 @@ class ReservaServiceTest extends TestCase
         $this->assertTrue($reserva->expira_em->isFuture());
     }
 
+    public function test_reservar_usa_prazo_padrao_de_24_horas(): void
+    {
+        $carta = Carta::factory()->create(['status' => 'disponivel']);
+
+        $reserva = $this->reservaService->reservar($carta, User::factory()->create(), 4);
+
+        $this->assertEqualsWithDelta(
+            now()->addHours(24)->getTimestamp(),
+            $reserva->expira_em->getTimestamp(),
+            5
+        );
+    }
+
     public function test_reservar_uma_carta_indisponivel_lanca_excecao(): void
     {
         $carta = Carta::factory()->create(['status' => 'reservada']);

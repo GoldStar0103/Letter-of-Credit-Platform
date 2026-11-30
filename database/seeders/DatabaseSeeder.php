@@ -19,10 +19,17 @@ class DatabaseSeeder extends Seeder
         $this->call(AdministradoraImovelRegraSeeder::class);
         $this->call(AdministradoraVeiculoRegraSeeder::class);
 
-        User::factory()->create([
-            'name' => 'Admin Cotapro',
-            'email' => 'admin@cotaprohubcontempladas.com',
-            'role' => 'admin',
-        ]);
+        // updateOrCreate (não factory()->create) para poder rodar o seeder
+        // de novo em produção sem quebrar por e-mail duplicado. A senha vem
+        // de ADMIN_PASSWORD para não ficar hardcoded fora do ambiente local.
+        User::query()->updateOrCreate(
+            ['email' => 'admin@cotaprohubcontempladas.com'],
+            [
+                'name' => 'Admin Cotapro',
+                'role' => 'admin',
+                'password' => env('ADMIN_PASSWORD', 'password'),
+                'email_verified_at' => now(),
+            ]
+        );
     }
 }

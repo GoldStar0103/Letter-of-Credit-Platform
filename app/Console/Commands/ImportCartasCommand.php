@@ -6,6 +6,8 @@ use App\Models\Administradora;
 use App\Models\Carta;
 use App\Models\Categoria;
 use App\Models\Juncao;
+use App\Models\User;
+use App\Notifications\NovaCartaNaCategoriaFavorita;
 use App\Support\AdministradoraNormalizer;
 use App\Support\CategoriaMapper;
 use Illuminate\Console\Attributes\Description;
@@ -57,6 +59,15 @@ class ImportCartasCommand extends Command
 
     private int $juncoesRemovidas = 0;
 
+    /** @var array<int, int> categoria_id => quantidade de cartas criadas nessa categoria neste lote, pra avisar os corretores interessados */
+    private array $criadasPorCategoria = [];
+
+    /** @var array<string, Categoria> nome => categoria, carregado uma vez para não consultar o banco linha a linha */
+    private array $categorias = [];
+
+    /** @var array<string, Administradora> nome canônico => administradora, carregado uma vez e completado com as novas que forem aparecendo */
+    private array $administradoras = [];
+
     public function handle(): int
     {
         $caminho = $this->argument('caminho');
@@ -70,6 +81,8 @@ class ImportCartasCommand extends Command
 
         $spreadsheet = IOFactory::load($caminho);
         $this->batchId = (string) Str::uuid();
+        $this->categorias = Categoria::query()->get()->keyBy('nome')->all();
+        $this->administradoras = Administradora::query()->get()->keyBy('nome')->all();
 
         DB::beginTransaction();
 
@@ -88,6 +101,7 @@ class ImportCartasCommand extends Command
             $this->warn('--dry-run: nada foi salvo.');
         } else {
             DB::commit();
+            $this->notificarCorretoresInteressados();
         }
 
         $this->resumo();
@@ -189,16 +203,18 @@ class ImportCartasCommand extends Command
         }
 
         $nomeAdministradora = AdministradoraNormalizer::canonicalName($administradoraRaw);
-        $administradora = Administradora::query()->firstOrCreate(
-            ['nome' => $nomeAdministradora],
-            ['slug' => Str::slug($nomeAdministradora)]
-        );
+        $administradora = $this->administradoras[$nomeAdministradora] ??= Administradora::query()->create([
+            'nome' => $nomeAdministradora,
+            'slug' => Str::slug($nomeAdministradora),
+        ]);
 
         $categoriaNome = CategoriaMapper::categoriaNome($categoriaBruta);
-        $categoria = $categoriaNome ? Categoria::query()->where('nome', $categoriaNome)->first() : null;
+        $categoria = $categoriaNome !== null ? ($this->categorias[$categoriaNome] ?? null) : null;
         $precisaRevisao = $categoria === null;
         if ($precisaRevisao) {
             $this->precisaRevisao++;
+        } else {
+            $this->criadasPorCategoria[$categoria->id] = ($this->criadasPorCategoria[$categoria->id] ?? 0) + 1;
         }
 
         $dados = [
@@ -269,6 +285,26 @@ class ImportCartasCommand extends Command
 
         // Non-date placeholders like "Pesquisar" fall through to null on purpose.
         return null;
+    }
+
+    /**
+     * Avisa cada corretor cuja categoria_interesse_id bateu com uma
+     * categoria que recebeu cartas novas neste lote. Roda depois do
+     * commit, nunca em --dry-run.
+     */
+    private function notificarCorretoresInteressados(): void
+    {
+        foreach ($this->criadasPorCategoria as $categoriaId => $quantidade) {
+            $categoria = Categoria::query()->find($categoriaId);
+            if ($categoria === null) {
+                continue;
+            }
+
+            User::query()
+                ->where('categoria_interesse_id', $categoriaId)
+                ->get()
+                ->each(fn (User $corretor) => $corretor->notify(new NovaCartaNaCategoriaFavorita($categoria, $quantidade)));
+        }
     }
 
     private function resumo(): void
