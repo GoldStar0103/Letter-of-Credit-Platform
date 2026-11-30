@@ -27,6 +27,12 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * sometimes "R$ 1.234,56" strings, and a VENC. column that is sometimes a
  * real date and sometimes the placeholder text "Pesquisar".
  *
+ * A "Saldo Devedor" column is optional (client confirmed 2026-11-30 it can
+ * start being included going forward): older files without it just leave
+ * saldo_devedor null on the imported cartas, same as any other missing
+ * column — mapearColunas() matches by header name, not position, so it
+ * works wherever the column ends up in the sheet.
+ *
  * IMPORTANT: in the real sample file, "Código" is NOT a unique id — the same
  * código repeats dozens of times with completely different crédito/entrada
  * values (e.g. "C23l" appears 101 times, from R$448.900 to R$1.138.200), and
@@ -224,6 +230,7 @@ class ImportCartasCommand extends Command
             'administradora_id' => $administradora->id,
             'credito' => $this->parseMoeda($get('CREDITO')),
             'entrada' => $this->parseMoeda($get('ENTRADA')),
+            'saldo_devedor' => $this->parseMoeda($get('SALDO DEVEDOR')),
             'prazo_meses' => $this->parseInteiro($get('PRAZO')),
             'valor_parcela' => $this->parseMoeda($get('PARCELAS')),
             'data_atualizacao' => $this->parseData($sheet, $colunas, $row, 'VENC'),

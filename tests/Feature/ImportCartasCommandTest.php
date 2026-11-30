@@ -46,8 +46,8 @@ class ImportCartasCommandTest extends TestCase
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
 
-        $colunas = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
-        $cabecalho = ['ID', 'Código', 'CATEGORIA', 'CRÉDITO', 'ENTRADA', 'PRAZO', 'PARCELAS', 'ADMINISTRADORA', 'VENC.'];
+        $colunas = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+        $cabecalho = ['ID', 'Código', 'CATEGORIA', 'CRÉDITO', 'ENTRADA', 'PRAZO', 'PARCELAS', 'ADMINISTRADORA', 'VENC.', 'SALDO DEVEDOR'];
         foreach ($cabecalho as $i => $titulo) {
             $sheet->setCellValue("{$colunas[$i]}2", $titulo);
         }
@@ -64,6 +64,7 @@ class ImportCartasCommandTest extends TestCase
                 $linha['parcela'] ?? 1500,
                 $linha['administradora'],
                 'Pesquisar',
+                $linha['saldo_devedor'] ?? null,
             ];
 
             foreach ($valores as $i2 => $valor) {
@@ -176,6 +177,36 @@ class ImportCartasCommandTest extends TestCase
         $this->artisan('cartas:import', ['caminho' => $this->caminhoArquivo, '--dry-run' => true])->assertExitCode(0);
 
         $this->assertCount(0, $corretorInteressado->notifications);
+    }
+
+    public function test_captura_o_saldo_devedor_quando_a_planilha_traz_a_coluna(): void
+    {
+        $this->criarPlanilha([
+            ['codigo' => 'NOVA-001', 'categoria' => 'Veículos', 'credito' => 100_000, 'entrada' => 50_000, 'administradora' => 'Porto Seguro', 'saldo_devedor' => 62_500.5],
+        ]);
+
+        $this->artisan('cartas:import', ['caminho' => $this->caminhoArquivo])->assertExitCode(0);
+
+        $carta = Carta::query()->where('codigo', 'NOVA-001')->firstOrFail();
+        $this->assertSame('62500.50', $carta->saldo_devedor);
+    }
+
+    /**
+     * Arquivos antigos (de antes do cliente confirmar que passaria a
+     * incluir a coluna, 2026-11-30) não têm "Saldo Devedor" nenhum — a
+     * carta deve ser importada normalmente, só com esse campo nulo, igual
+     * qualquer outro campo opcional ausente.
+     */
+    public function test_planilha_sem_a_coluna_de_saldo_devedor_importa_normalmente_com_o_campo_nulo(): void
+    {
+        $this->criarPlanilha([
+            ['codigo' => 'NOVA-001', 'categoria' => 'Veículos', 'credito' => 100_000, 'entrada' => 50_000, 'administradora' => 'Porto Seguro'],
+        ]);
+
+        $this->artisan('cartas:import', ['caminho' => $this->caminhoArquivo])->assertExitCode(0);
+
+        $carta = Carta::query()->where('codigo', 'NOVA-001')->firstOrFail();
+        $this->assertNull($carta->saldo_devedor);
     }
 
     public function test_dry_run_nao_remove_nem_grava_nada(): void
