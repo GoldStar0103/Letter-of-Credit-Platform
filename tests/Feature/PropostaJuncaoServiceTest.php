@@ -86,6 +86,37 @@ class PropostaJuncaoServiceTest extends TestCase
         $this->assertTrue($propostas['menor_saldo_devedor']['cartas']->contains('id', $cartaBarata->id));
     }
 
+    public function test_carta_sem_o_dado_do_objetivo_nao_e_tratada_como_a_melhor_opcao(): void
+    {
+        $categoria = Categoria::factory()->create();
+        $administradora = Administradora::factory()->create();
+
+        // valor_parcela nulo (ex: ainda não informado na importação) não
+        // pode "ganhar" de uma carta com parcela real só porque null vira
+        // 0 na proporção — isso faria a proposta de menor parcela parecer
+        // gratuita quando é só dado faltando.
+        $cartaSemParcela = Carta::factory()->create([
+            'categoria_id' => $categoria->id,
+            'administradora_id' => $administradora->id,
+            'credito' => 50_000,
+            'valor_parcela' => null,
+        ]);
+        $cartaComParcelaReal = Carta::factory()->create([
+            'categoria_id' => $categoria->id,
+            'administradora_id' => $administradora->id,
+            'credito' => 50_000,
+            'valor_parcela' => 500,
+        ]);
+
+        $propostas = $this->propostaJuncaoService->gerar(['credito_desejado' => 50_000]);
+
+        $proposta = $propostas['menor_parcela'];
+
+        $this->assertTrue($proposta['cartas']->contains('id', $cartaComParcelaReal->id));
+        $this->assertFalse($proposta['cartas']->contains('id', $cartaSemParcela->id));
+        $this->assertSame(500.0, $proposta['parcela_total']);
+    }
+
     public function test_nao_combina_cartas_de_administradoras_diferentes(): void
     {
         $categoria = Categoria::factory()->create();

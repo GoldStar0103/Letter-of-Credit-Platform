@@ -114,6 +114,12 @@ class PropostaJuncaoService
      * crédito desejado — ou até esgotar o grupo, devolvendo a combinação
      * mais próxima que conseguiu.
      *
+     * Carta sem o dado do objetivo (valor_parcela/saldo_devedor são
+     * nullable — ver create_cartas_table) vai pro fim da ordenação, não
+     * pro início: tratar "não sei" como 0 faria a combinação parecer
+     * ótima só porque falta dado, quando na verdade é a pior informação
+     * possível pra esse objetivo.
+     *
      * @param  BaseCollection<int, Carta>  $grupo
      * @param  array{campo_carta: string, campo_total: string}  $config
      * @return array{cartas: BaseCollection<int, Carta>, administradora: Administradora, credito_total: float, entrada_total: float, parcela_total: float, saldo_devedor_total: float, atingiu_credito: bool}|null
@@ -125,8 +131,13 @@ class PropostaJuncaoService
         $ordenadas = $grupo
             ->sortBy(function (Carta $carta) use ($campoCarta) {
                 $credito = (float) $carta->credito;
+                $valor = $carta->{$campoCarta};
 
-                return $credito > 0 ? ((float) ($carta->{$campoCarta} ?? 0)) / $credito : INF;
+                if ($valor === null || $credito <= 0) {
+                    return INF;
+                }
+
+                return ((float) $valor) / $credito;
             })
             ->values();
 
