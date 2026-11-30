@@ -27,9 +27,9 @@ use RuntimeException;
  * rule row is created for it, same convention as
  * AdministradoraImovelRegraSeeder.
  *
- * "RECON" here does not match "RACON" from the Imóveis rules PDF — kept as
- * its own administradora rather than guessed as a typo of one or the
- * other; flagged back to the client to confirm.
+ * "RECON" here is the old name for "RACON" (confirmed by the client
+ * 2026-11-30, see AdministradoraNormalizer), so this row merges into the
+ * same administradora as the "RACON" row in AdministradoraImovelRegraSeeder.
  */
 class AdministradoraVeiculoRegraSeeder extends Seeder
 {

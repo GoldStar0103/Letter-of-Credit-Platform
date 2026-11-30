@@ -61,4 +61,20 @@ class AdministradoraVeiculoRegraSeederTest extends TestCase
         $this->assertNotNull($cnpEmbracon);
         $this->assertTrue($cnpEmbracon->aceitaVeiculo('quitacao_financiamento'));
     }
+
+    /**
+     * "RECON" (esta tabela) e "RACON" (AdministradoraImovelRegraSeeder) são
+     * a mesma administradora — "Recon" é só o nome antigo de "Racon"
+     * (confirmado pelo cliente).
+     */
+    public function test_recon_e_fundido_em_racon(): void
+    {
+        $this->seed(AdministradoraVeiculoRegraSeeder::class);
+
+        $this->assertNull(Administradora::query()->where('nome', 'RECON')->first());
+
+        $racon = Administradora::query()->where('nome', 'Racon')->first();
+        $this->assertNotNull($racon);
+        $this->assertTrue($racon->aceitaVeiculo('carro_leve'));
+    }
 }

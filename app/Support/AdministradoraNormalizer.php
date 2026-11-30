@@ -29,6 +29,12 @@ namespace App\Support;
  *   - "CNP" merged into Embracon; the current name is "CNP - Embracon".
  *   - "Sicoob" is the current name; "Unicoob" is the old one for the same
  *     administradora.
+ *
+ * Confirmed by the client (2026-11-30): "Racon" is the current name;
+ * "Recon" is an old name for the same administradora. This resolves the
+ * mismatch flagged in AdministradoraVeiculoRegraSeeder between its "RECON"
+ * row and the "RACON" row in AdministradoraImovelRegraSeeder — both now
+ * merge into "Racon".
  */
 class AdministradoraNormalizer
 {
@@ -49,6 +55,7 @@ class AdministradoraNormalizer
         'Banco do Brasil' => ['BBRASIL', 'Banco do Brasil'],
         'CNP - Embracon' => ['CNP - Embracon', 'CNP-Embracon', 'CNP'],
         'Sicoob' => ['SICOOB', 'Sicoob', 'UNICOOB', 'Unicoob'],
+        'Racon' => ['RACON', 'Racon', 'RECON', 'Recon'],
     ];
 
     /** @var array<string, string>|null lazily built reverse lookup: trimmed raw value => canonical nome */

@@ -25,6 +25,8 @@ class AdministradoraNormalizerTest extends TestCase
             'HS Consórcio no singular (regras adm imóveis.pdf)' => ['HS CONSÓRCIO', 'HS Consórcios'],
             'Sicoob em caixa alta' => ['SICOOB', 'Sicoob'],
             'Unicoob é o nome antigo da Sicoob (confirmado pelo cliente)' => ['UNICOOB', 'Sicoob'],
+            'Racon em caixa alta' => ['RACON', 'Racon'],
+            'Recon é o nome antigo da Racon (confirmado pelo cliente)' => ['RECON', 'Racon'],
         ];
     }
 
