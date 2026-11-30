@@ -3,24 +3,28 @@
 @section('title', 'Regras das administradoras')
 
 @section('content')
-    <h1 class="mb-2 text-2xl font-semibold">Regras das administradoras</h1>
-    <p class="mb-6 text-sm text-gray-600">Cada administradora tem suas próprias regras de aceitação por tipo de bem. Consulte o documento oficial antes de montar a proposta.</p>
+    <x-page-header title="Regras das administradoras" subtitle="Cada administradora tem suas próprias regras de aceitação por tipo de bem. Consulte o documento oficial antes de montar a proposta." />
 
     @if ($administradoras->isEmpty())
-        <p class="rounded-md border border-gray-200 bg-white p-6 text-sm text-gray-600">Nenhuma administradora cadastrada ainda.</p>
+        <x-empty-state>Nenhuma administradora cadastrada ainda.</x-empty-state>
     @else
-        <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+        <x-card class="divide-y divide-slate-100">
             @foreach ($administradoras as $administradora)
-                <li class="flex items-center justify-between px-4 py-3">
-                    <span class="font-medium text-gray-900">{{ $administradora->nome }}</span>
+                <div class="flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70">
+                    <span class="font-medium text-slate-900">{{ $administradora->nome }}</span>
 
                     @if ($administradora->regras_url)
-                        <a href="{{ $administradora->regras_url }}" target="_blank" rel="noopener" class="text-sm text-gray-700 underline hover:text-gray-900">Ver regras</a>
+                        <a href="{{ $administradora->regras_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-sm font-medium text-slate-700 hover:text-slate-900">
+                            Ver regras
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-3.5 w-3.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                            </svg>
+                        </a>
                     @else
-                        <span class="text-sm text-gray-400">Regras não cadastradas</span>
+                        <x-badge tone="neutral">Regras não cadastradas</x-badge>
                     @endif
-                </li>
+                </div>
             @endforeach
-        </ul>
+        </x-card>
     @endif
 @endsection

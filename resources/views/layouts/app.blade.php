@@ -9,55 +9,75 @@
             @vite(['resources/css/app.css', 'resources/js/app.js'])
         @endif
     </head>
-    <body class="min-h-screen bg-gray-50 text-gray-900 antialiased">
-        <nav class="border-b border-gray-200 bg-white">
-            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-                <a href="{{ route('cartas.index') }}" class="font-semibold text-gray-900">Cartas Contempladas</a>
+    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+        @php
+            $navLink = fn (string $pattern) => request()->routeIs($pattern)
+                ? 'rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white'
+                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+        @endphp
 
-                <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600">
-                    <a href="{{ route('cartas.index') }}" class="hover:text-gray-900">Catálogo</a>
-                    <a href="{{ route('juncoes.index') }}" class="hover:text-gray-900">Junções</a>
-                    <a href="{{ route('administradoras.index') }}" class="hover:text-gray-900">Administradoras</a>
+        <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
+                <a href="{{ route('cartas.index') }}" class="flex items-center gap-2.5 font-semibold text-slate-900">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">CC</span>
+                    <span>Cartas Contempladas</span>
+                </a>
+
+                <nav class="flex flex-wrap items-center gap-1 text-sm">
+                    <a href="{{ route('cartas.index') }}" class="{{ $navLink('cartas.*') }}">Catálogo</a>
+                    <a href="{{ route('juncoes.index') }}" class="{{ $navLink('juncoes.*') }}">Junções</a>
+                    <a href="{{ route('administradoras.index') }}" class="{{ $navLink('administradoras.*') }}">Administradoras</a>
 
                     @auth
-                        <a href="{{ route('reservas.index') }}" class="hover:text-gray-900">Minhas reservas</a>
-                        <a href="{{ route('notificacoes.index') }}" class="hover:text-gray-900">
+                        <a href="{{ route('reservas.index') }}" class="{{ $navLink('reservas.index') }}">Minhas reservas</a>
+
+                        <a href="{{ route('notificacoes.index') }}" class="{{ $navLink('notificacoes.*') }} inline-flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-4 w-4">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                            </svg>
                             Notificações
                             @php $naoLidas = auth()->user()->unreadNotifications()->count(); @endphp
                             @if ($naoLidas > 0)
-                                <span class="ml-1 inline-flex min-w-[1.25rem] justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-medium text-white">{{ $naoLidas }}</span>
+                                <span class="inline-flex min-w-[1.25rem] justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white">{{ $naoLidas }}</span>
                             @endif
                         </a>
 
                         @if (auth()->user()->isAdmin())
-                            <a href="{{ route('admin.importacoes.create') }}" class="hover:text-gray-900">Importar</a>
-                            <a href="{{ route('admin.administradoras.index') }}" class="hover:text-gray-900">Admin: administradoras</a>
-                            <a href="{{ route('admin.categorias.index') }}" class="hover:text-gray-900">Admin: categorias</a>
-                            <a href="{{ route('admin.usuarios.index') }}" class="hover:text-gray-900">Admin: corretores</a>
+                            <details class="group relative">
+                                <summary class="flex cursor-pointer list-none items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('admin.*') ? 'bg-slate-100 text-slate-900' : '' }}">
+                                    Admin
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5 transition group-open:rotate-180">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                                    </svg>
+                                </summary>
+
+                                <div class="absolute right-0 z-40 mt-1 w-56 rounded-lg border border-slate-200 bg-white py-1.5 shadow-lg shadow-slate-900/10">
+                                    <a href="{{ route('admin.importacoes.create') }}" class="block px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50">Importar cartas</a>
+                                    <a href="{{ route('admin.administradoras.index') }}" class="block px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50">Administradoras</a>
+                                    <a href="{{ route('admin.categorias.index') }}" class="block px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50">Categorias</a>
+                                    <a href="{{ route('admin.usuarios.index') }}" class="block px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50">Corretores</a>
+                                </div>
+                            </details>
                         @endif
 
-                        <form method="POST" action="{{ route('logout') }}">
+                        <form method="POST" action="{{ route('logout') }}" class="ml-1">
                             @csrf
-                            <button type="submit" class="hover:text-gray-900">Sair</button>
+                            <button type="submit" class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">Sair</button>
                         </form>
                     @else
-                        <a href="{{ route('login') }}" class="hover:text-gray-900">Entrar</a>
+                        <a href="{{ route('login') }}" class="ml-1 rounded-lg bg-slate-900 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-slate-800">Entrar</a>
                     @endauth
-                </div>
+                </nav>
             </div>
-        </nav>
+        </header>
 
         <div class="mx-auto max-w-6xl px-6 py-10">
             @if (session('status'))
-                <div class="mb-4 rounded-md border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800">
-                    {{ session('status') }}
-                </div>
+                <x-alert tone="success" class="mb-6">{{ session('status') }}</x-alert>
             @endif
 
             @if (session('erro'))
-                <div class="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-                    {{ session('erro') }}
-                </div>
+                <x-alert tone="error" class="mb-6">{{ session('erro') }}</x-alert>
             @endif
 
             @yield('content')
