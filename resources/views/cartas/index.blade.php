@@ -117,7 +117,13 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3">
-                                {{ $carta->administradora?->nome }}
+                                <span class="inline-flex items-center gap-1.5">
+                                    @if ($carta->administradora?->logo_path)
+                                        <img src="{{ asset($carta->administradora->logo_path) }}" alt="{{ $carta->administradora->nome }}" class="h-5 max-w-[4.5rem] object-contain">
+                                    @else
+                                        {{ $carta->administradora?->nome }}
+                                    @endif
+                                </span>
                                 @if ($carta->administradora?->regras_url)
                                     <a href="{{ $carta->administradora->regras_url }}" target="_blank" rel="noopener" class="ml-1 text-xs text-slate-500 underline underline-offset-2 hover:text-slate-800">regras</a>
                                 @endif

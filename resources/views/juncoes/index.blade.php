@@ -43,7 +43,13 @@
                                     </td>
                                     <td class="px-4 py-2 font-medium text-slate-900">{{ $carta->codigo }}</td>
                                     <td class="px-4 py-2">{{ $carta->categoria?->nome }}</td>
-                                    <td class="px-4 py-2">{{ $carta->administradora?->nome }}</td>
+                                    <td class="px-4 py-2">
+                                        @if ($carta->administradora?->logo_path)
+                                            <img src="{{ asset($carta->administradora->logo_path) }}" alt="{{ $carta->administradora->nome }}" class="h-5 max-w-[4.5rem] object-contain">
+                                        @else
+                                            {{ $carta->administradora?->nome }}
+                                        @endif
+                                    </td>
                                     <td class="px-4 py-2">R$ {{ number_format($carta->credito, 2, ',', '.') }}</td>
                                 </tr>
                             @endforeach

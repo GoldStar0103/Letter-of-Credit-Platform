@@ -3,6 +3,38 @@
 @section('title', 'Buscar crédito')
 
 @section('content')
+    <div class="mb-8 rounded-xl border border-slate-200 bg-gradient-to-br from-slate-900 to-slate-700 p-6 text-white shadow-sm sm:p-8">
+        <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">O maior banco de cartas contempladas do Brasil</h1>
+        <p class="mt-2 max-w-2xl text-sm text-slate-200 sm:text-base">
+            Atuamos com as melhores administradoras do mercado e direcionamos a carta certa para o objetivo do seu cliente — com processo 100% seguro, do início ao fim.
+        </p>
+        <div class="mt-4 flex flex-wrap gap-2">
+            <x-badge tone="white">Contrato digital</x-badge>
+            <x-badge tone="white">100% seguro</x-badge>
+            <x-badge tone="white">Melhores administradoras do mercado</x-badge>
+        </div>
+    </div>
+
+    <div class="mb-8">
+        <h2 class="text-lg font-semibold tracking-tight text-slate-900">Como funciona</h2>
+        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            @foreach ([
+                ['Selecione a carta', 'Escolha por categoria, administradora, saldo devedor ou objetivo do cliente.'],
+                ['Pré-reserva', 'Clique em pré-reserva e fazemos uma pré-análise para saber se o cliente tem aprovação.'],
+                ['Sinal e análise', 'O cliente paga o sinal de reserva e iniciamos a análise na administradora e a transferência da cota.'],
+                ['Aprovação', 'Aprovado, o cliente paga o restante da entrada. Reprovado, devolvemos 100% do valor da reserva.'],
+                ['Faturamento', 'Damos início ao processo de faturamento do bem.'],
+            ] as $index => [$titulo, $descricao])
+                <x-card class="p-4">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">{{ $index + 1 }}</span>
+                    <p class="mt-3 text-sm font-medium text-slate-900">{{ $titulo }}</p>
+                    <p class="mt-1 text-sm text-slate-600">{{ $descricao }}</p>
+                </x-card>
+            @endforeach
+        </div>
+        <p class="mt-4 text-sm text-slate-500">Todo o processo com contrato digital e 100% seguro.</p>
+    </div>
+
     <x-page-header title="Buscar crédito" subtitle="Informe o crédito desejado e veja até 3 propostas de junção — otimizadas por menor parcela, menor entrada e menor saldo devedor." />
 
     <x-card class="mb-8 p-4">
@@ -92,7 +124,13 @@
                             <span class="text-xs text-slate-500">{{ $proposta['cartas']->count() }} carta(s)</span>
                         </div>
 
-                        <p class="text-sm font-medium text-slate-900">{{ $proposta['administradora']->nome }}</p>
+                        <div class="flex items-center gap-2">
+                            @if ($proposta['administradora']->logo_path)
+                                <img src="{{ asset($proposta['administradora']->logo_path) }}" alt="{{ $proposta['administradora']->nome }}" class="h-6 max-w-[6rem] object-contain">
+                            @else
+                                <p class="text-sm font-medium text-slate-900">{{ $proposta['administradora']->nome }}</p>
+                            @endif
+                        </div>
 
                         @unless ($proposta['atingiu_credito'])
                             <x-badge tone="amber" class="mt-2 self-start">não atinge o crédito desejado — mostrando a combinação mais próxima</x-badge>

@@ -12,15 +12,15 @@
     <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
         @php
             $navLink = fn (string $pattern) => request()->routeIs($pattern)
-                ? 'rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white'
+                ? 'rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white'
                 : 'rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900';
         @endphp
 
-        <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+        <header class="sticky top-0 z-30 border-b-2 border-brand bg-white/90 backdrop-blur">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
-                <a href="{{ route('home') }}" class="flex items-center gap-2.5 font-semibold text-slate-900">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">CC</span>
-                    <span>Cartas Contempladas</span>
+                <a href="{{ route('home') }}" class="flex items-center gap-2 font-semibold text-slate-900">
+                    <img src="{{ asset('images/cotapro-icon.png') }}" alt="CotaPro" class="h-8 w-8">
+                    <span>Cota<span class="text-brand">Pro</span></span>
                 </a>
 
                 <nav class="flex flex-wrap items-center gap-1 text-sm">
@@ -66,7 +66,7 @@
                             <button type="submit" class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">Sair</button>
                         </form>
                     @else
-                        <a href="{{ route('login') }}" class="ml-1 rounded-lg bg-slate-900 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-slate-800">Entrar</a>
+                        <a href="{{ route('login') }}" class="ml-1 rounded-lg bg-brand px-3.5 py-1.5 text-sm font-medium text-white hover:bg-brand/90">Entrar</a>
                     @endauth
                 </nav>
             </div>
