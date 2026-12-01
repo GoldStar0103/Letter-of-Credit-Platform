@@ -8,6 +8,7 @@ use App\Models\AdministradoraImovelRegra;
 use App\Models\AdministradoraVeiculoRegra;
 use App\Models\Carta;
 use App\Models\Categoria;
+use App\Support\CategoriaMapper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\View\View;
@@ -68,7 +69,13 @@ class CartaController extends Controller
 
         return view('cartas.index', [
             'cartas' => $cartas,
-            'categorias' => Categoria::query()->orderBy('nome')->get(),
+            // Só Imóveis e Veículos: são os únicos dois valores que
+            // CategoriaMapper de fato atribui numa importação — Urbano,
+            // Rural, Capital de Giro etc. são subtipo da administradora,
+            // não categoria da carta (ver fluxo confirmado pelo cliente,
+            // 2026-12-01). Listar as outras categorias "mestre" aqui só
+            // deixava a busca com opções que nunca retornam nada.
+            'categorias' => Categoria::query()->whereIn('nome', CategoriaMapper::nomesValidos())->orderBy('nome')->get(),
             'administradoras' => Administradora::query()->orderBy('nome')->get(),
             'imovelSubtipos' => AdministradoraImovelRegra::SUBTIPOS,
             'veiculoSubtipos' => AdministradoraVeiculoRegra::SUBTIPOS,

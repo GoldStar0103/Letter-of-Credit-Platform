@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UsuarioRequest;
 use App\Models\Categoria;
 use App\Models\User;
+use App\Support\CategoriaMapper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -27,7 +28,11 @@ class UsuarioController extends Controller
     public function create(): View
     {
         return view('admin.usuarios.create', [
-            'categorias' => Categoria::query()->orderBy('nome')->get(),
+            // Só as categorias que uma carta pode de fato ter (ver
+            // CategoriaMapper::nomesValidos) — escolher outra deixaria o
+            // corretor com uma categoria de interesse que nunca dispara
+            // notificação, porque nenhuma carta é importada com ela.
+            'categorias' => Categoria::query()->whereIn('nome', CategoriaMapper::nomesValidos())->orderBy('nome')->get(),
         ]);
     }
 
@@ -49,7 +54,7 @@ class UsuarioController extends Controller
     {
         return view('admin.usuarios.edit', [
             'usuario' => $usuario,
-            'categorias' => Categoria::query()->orderBy('nome')->get(),
+            'categorias' => Categoria::query()->whereIn('nome', CategoriaMapper::nomesValidos())->orderBy('nome')->get(),
         ]);
     }
 

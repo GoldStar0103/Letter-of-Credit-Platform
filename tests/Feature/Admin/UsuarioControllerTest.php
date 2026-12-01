@@ -17,6 +17,28 @@ class UsuarioControllerTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/admin/usuarios')->assertForbidden();
     }
 
+    /**
+     * Uma categoria como "Capital de Giro" nunca é atribuída a uma carta
+     * importada (ver CategoriaMapper::nomesValidos) — oferecê-la como
+     * categoria de interesse deixaria o corretor numa notificação que
+     * nunca dispara.
+     */
+    public function test_formulario_de_categoria_de_interesse_so_lista_imoveis_e_veiculos(): void
+    {
+        // "Imóveis" já existe antes de qualquer teste rodar: a migração
+        // 2026_11_27_165738 a insere como parte da migração em si (ver
+        // merge_imoveis_urbanos_rurais_categorias.php).
+        Categoria::factory()->create(['nome' => 'Veículos']);
+        Categoria::factory()->create(['nome' => 'Capital de Giro']);
+
+        $response = $this->actingAs(User::factory()->admin()->create())->get('/admin/usuarios/create');
+
+        $response->assertOk();
+        $response->assertSee('Imóveis');
+        $response->assertSee('Veículos');
+        $response->assertDontSee('Capital de Giro');
+    }
+
     public function test_admin_cria_um_corretor(): void
     {
         $admin = User::factory()->admin()->create();

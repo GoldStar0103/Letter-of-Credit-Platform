@@ -22,6 +22,22 @@ class HomePaginaTest extends TestCase
         $response->assertSee('Buscar crédito');
     }
 
+    public function test_filtro_de_categoria_so_lista_imoveis_e_veiculos(): void
+    {
+        // "Imóveis" já existe antes de qualquer teste rodar: a migração
+        // 2026_11_27_165738 a insere como parte da migração em si (ver
+        // merge_imoveis_urbanos_rurais_categorias.php).
+        Categoria::factory()->create(['nome' => 'Veículos']);
+        Categoria::factory()->create(['nome' => 'Veículos Pesados']);
+
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $response->assertSee('Imóveis');
+        $response->assertSee('Veículos');
+        $response->assertDontSee('Veículos Pesados');
+    }
+
     public function test_busca_por_credito_mostra_propostas_para_visitante_sem_login(): void
     {
         $categoria = Categoria::factory()->create();

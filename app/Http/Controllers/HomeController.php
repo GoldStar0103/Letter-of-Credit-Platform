@@ -7,6 +7,7 @@ use App\Models\AdministradoraImovelRegra;
 use App\Models\AdministradoraVeiculoRegra;
 use App\Models\Categoria;
 use App\Services\PropostaJuncaoService;
+use App\Support\CategoriaMapper;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -42,7 +43,9 @@ class HomeController extends Controller
 
         return view('home.index', [
             'propostas' => $propostas,
-            'categorias' => Categoria::query()->orderBy('nome')->get(),
+            // Só Imóveis e Veículos — ver o mesmo comentário em
+            // CartaController::index.
+            'categorias' => Categoria::query()->whereIn('nome', CategoriaMapper::nomesValidos())->orderBy('nome')->get(),
             'administradoras' => Administradora::query()->orderBy('nome')->get(),
             'imovelSubtipos' => AdministradoraImovelRegra::SUBTIPOS,
             'veiculoSubtipos' => AdministradoraVeiculoRegra::SUBTIPOS,
