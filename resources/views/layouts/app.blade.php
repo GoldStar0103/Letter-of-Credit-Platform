@@ -19,8 +19,11 @@
         <header class="sticky top-0 z-30 border-b-2 border-brand bg-white/90 backdrop-blur">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
                 <a href="{{ route('home') }}" class="flex items-center gap-2 font-semibold text-slate-900">
-                    <img src="{{ asset('images/cotapro-icon.png') }}" alt="CotaPro" class="h-8 w-8">
-                    <span>Cota<span class="text-brand">Pro</span></span>
+                    <img src="{{ asset('images/cotapro-icon.png') }}" alt="CotaPro" class="h-9 w-9">
+                    <span class="leading-tight">
+                        <span class="block">Cota<span class="text-brand">Pro</span></span>
+                        <span class="block text-[10px] font-normal uppercase tracking-wide text-slate-500">HUB para Consórcios</span>
+                    </span>
                 </a>
 
                 <nav class="flex flex-wrap items-center gap-1 text-sm">
