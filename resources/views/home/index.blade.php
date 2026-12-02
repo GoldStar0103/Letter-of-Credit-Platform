@@ -121,12 +121,13 @@
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 @foreach ($propostas as $objetivo => $proposta)
                     @continue(! $proposta)
-                    <x-card class="flex flex-col p-5">
-                        <div class="mb-3 flex items-center justify-between gap-2">
-                            <x-badge tone="blue">{{ \App\Services\PropostaJuncaoService::ROTULOS[$objetivo] }}</x-badge>
-                            <span class="text-xs text-slate-500">{{ $proposta['cartas']->count() }} carta(s)</span>
+                    <x-card class="flex flex-col overflow-hidden p-0 transition-shadow hover:shadow-md">
+                        <div class="flex items-center justify-between gap-2 bg-brand px-5 py-3">
+                            <span class="text-sm font-bold uppercase tracking-wide text-white">{{ \App\Services\PropostaJuncaoService::ROTULOS[$objetivo] }}</span>
+                            <span class="rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold text-white">{{ $proposta['cartas']->count() }} carta(s)</span>
                         </div>
 
+                        <div class="flex flex-1 flex-col p-5">
                         <div class="flex items-center gap-2">
                             @if ($proposta['administradora']->logo_path)
                                 <img src="{{ asset($proposta['administradora']->logo_path) }}" alt="{{ $proposta['administradora']->nome }}" class="h-6 max-w-[6rem] object-contain">
@@ -176,7 +177,7 @@
                             </ul>
                         </details>
 
-                        <div class="mt-5">
+                        <div class="mt-auto pt-5">
                             @auth
                                 @if ($proposta['cartas']->count() === 1)
                                     <form method="POST" action="{{ route('reservas.store') }}" class="flex items-center gap-1">
@@ -202,8 +203,17 @@
                                 <x-button href="{{ route('login') }}" variant="secondary" size="sm" class="w-full">Entre para reservar</x-button>
                             @endauth
                         </div>
+                        </div>
                     </x-card>
                 @endforeach
+            </div>
+
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5">
+                <div>
+                    <p class="font-medium text-slate-900">Não encontrou a combinação ideal?</p>
+                    <p class="text-sm text-slate-600">Veja todas as cartas disponíveis e monte sua proposta manualmente.</p>
+                </div>
+                <x-button href="{{ route('cartas.index') }}" variant="secondary">Ver catálogo completo</x-button>
             </div>
         @endif
     @endif
