@@ -9,7 +9,7 @@
             @vite(['resources/css/app.css', 'resources/js/app.js'])
         @endif
     </head>
-    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <body class="flex min-h-screen flex-col bg-slate-50 text-slate-900 antialiased">
         @php
             $navLink = fn (string $pattern) => request()->routeIs($pattern)
                 ? 'rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white'
@@ -75,7 +75,7 @@
             </div>
         </header>
 
-        <div class="mx-auto max-w-6xl px-6 py-10">
+        <div class="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
             @if (session('status'))
                 <x-alert tone="success" class="mb-6">{{ session('status') }}</x-alert>
             @endif
@@ -86,5 +86,20 @@
 
             @yield('content')
         </div>
+
+        <footer class="border-t border-slate-200 bg-white">
+            <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-6 py-8 sm:flex-row sm:items-center">
+                <div class="text-sm text-slate-600">
+                    <p class="font-semibold text-slate-900">Cota Pro Hub</p>
+                    <p class="mt-1">Av. do Oratório, 291 - 210 - Jardim Independência</p>
+                    <p>São Paulo, SP - Brasil</p>
+                    <p class="mt-2 text-slate-500">Atendimento técnico das 8h às 18h</p>
+                </div>
+
+                <a href="https://www.cotaprohub.com" target="_blank" rel="noopener" class="inline-flex items-center justify-center rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand/90">
+                    Seja nosso parceiro
+                </a>
+            </div>
+        </footer>
     </body>
 </html>
