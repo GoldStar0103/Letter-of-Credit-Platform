@@ -3,8 +3,8 @@
 @section('title', 'Buscar crédito')
 
 @section('content')
-    <div class="mb-8 rounded-xl border border-slate-200 bg-gradient-to-br from-slate-900 to-slate-700 p-6 text-white shadow-sm sm:p-8">
-        <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">O maior banco de cartas contempladas do Brasil</h1>
+    <div class="mb-8 rounded-xl border border-slate-200 bg-gradient-to-br from-brand to-slate-900 p-6 text-white shadow-sm sm:p-8">
+        <h1 class="text-2xl font-bold uppercase tracking-tight sm:text-3xl">O maior banco de cartas contempladas do Brasil</h1>
         <p class="mt-2 max-w-2xl text-sm text-slate-200 sm:text-base">
             Atuamos com as melhores administradoras do mercado e direcionamos a carta certa para o objetivo do seu cliente — com processo 100% seguro, do início ao fim.
         </p>
@@ -25,10 +25,13 @@
                 ['Aprovação', 'Aprovado, o cliente paga o restante da entrada. Reprovado, devolvemos 100% do valor da reserva.'],
                 ['Faturamento', 'Damos início ao processo de faturamento do bem.'],
             ] as $index => [$titulo, $descricao])
-                <x-card class="p-4">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">{{ $index + 1 }}</span>
-                    <p class="mt-3 text-sm font-medium text-slate-900">{{ $titulo }}</p>
-                    <p class="mt-1 text-sm text-slate-600">{{ $descricao }}</p>
+                <x-card class="overflow-hidden p-0">
+                    <div class="h-1.5 bg-brand"></div>
+                    <div class="p-4">
+                        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">{{ $index + 1 }}</span>
+                        <p class="mt-3 text-base font-semibold text-slate-900">{{ $titulo }}</p>
+                        <p class="mt-1 text-sm text-slate-600">{{ $descricao }}</p>
+                    </div>
                 </x-card>
             @endforeach
         </div>
