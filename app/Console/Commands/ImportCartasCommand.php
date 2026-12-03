@@ -182,8 +182,19 @@ class ImportCartasCommand extends Command
         foreach ($sheet->getRowIterator($headerRow, $headerRow) as $iteratedRow) {
             foreach ($iteratedRow->getCellIterator('A', $highestColumn) as $cell) {
                 $nome = $this->normalizarCabecalho((string) $cell->getValue());
-                if ($nome !== '') {
-                    $colunas[$nome] = $cell->getColumn();
+                if ($nome === '') {
+                    continue;
+                }
+
+                $colunas[$nome] = $cell->getColumn();
+
+                // Cabeçalho composto (visto no arquivo real do cliente: "ID /
+                // Código" numa célula só) também vale pelos pedaços — sem
+                // isso, "ID / CODIGO" não bate nem com "ID" nem com "CODIGO"
+                // e a linha inteira é descartada como "sem código". ??= para
+                // não sobrescrever uma coluna que já bateu em cheio.
+                foreach (preg_split('/[^A-Z0-9]+/', $nome, -1, PREG_SPLIT_NO_EMPTY) as $pedaco) {
+                    $colunas[$pedaco] ??= $cell->getColumn();
                 }
             }
         }
@@ -209,7 +220,7 @@ class ImportCartasCommand extends Command
     private function importarLinha(Worksheet $sheet, int $row, array $colunas): void
     {
         $get = fn (string $nome) => isset($colunas[$nome])
-            ? $sheet->getCell("{$colunas[$nome]}{$row}")->getValue()
+            ? $this->valorCelula($sheet, $colunas[$nome], $row)
             : null;
 
         $codigo = trim((string) ($get('CODIGO') ?? $get('ID') ?? ''));
@@ -281,6 +292,34 @@ class ImportCartasCommand extends Command
         $this->criadas++;
     }
 
+    /**
+     * getValue() devolve a fórmula crua ("=G2*H2") em vez do número quando a
+     * célula é uma fórmula — visto na coluna Saldo Devedor do arquivo real
+     * do cliente. getCalculatedValue() resolve, calculando o resultado; se o
+     * cálculo falhar (fórmula quebrada na planilha), cai pro valor cru em
+     * vez de derrubar a linha inteira por causa de uma célula.
+     */
+    private function valorCelula(Worksheet $sheet, string $coluna, int $row): mixed
+    {
+        $cell = $sheet->getCell("{$coluna}{$row}");
+
+        try {
+            $valor = $cell->getCalculatedValue();
+        } catch (\Throwable) {
+            return $cell->getValue();
+        }
+
+        // Uma fórmula de matriz legada (Ctrl+Shift+Enter) cobrindo várias
+        // células devolve a matriz inteira em vez do valor desta célula —
+        // visto na coluna de código de algumas linhas do arquivo real do
+        // cliente. Não dá pra saber com segurança qual item da matriz é
+        // "esta" linha, então trata como célula sem valor (a linha é
+        // ignorada e contada, como qualquer outro dado ausente) em vez de
+        // arriscar associar o código errado a uma carta — ou derrubar a
+        // importação com "Array to string conversion".
+        return is_array($valor) ? null : $valor;
+    }
+
     private function parseMoeda(mixed $valor): ?float
     {
         if ($valor === null || $valor === '') {
@@ -313,8 +352,7 @@ class ImportCartasCommand extends Command
             return null;
         }
 
-        $cell = $sheet->getCell("{$colunas[$coluna]}{$row}");
-        $valor = $cell->getValue();
+        $valor = $this->valorCelula($sheet, $colunas[$coluna], $row);
 
         if (is_numeric($valor)) {
             try {

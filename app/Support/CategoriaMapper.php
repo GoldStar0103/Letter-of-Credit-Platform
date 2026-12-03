@@ -13,17 +13,36 @@ namespace App\Support;
 class CategoriaMapper
 {
     private const DIRETO = [
-        'Veículo' => 'Veículos',
-        'Veículos' => 'Veículos',
-        'Imóvel' => 'Imóveis',
-        'Imóveis' => 'Imóveis',
+        'VEICULO' => 'Veículos',
+        'VEICULOS' => 'Veículos',
+        'IMOVEL' => 'Imóveis',
+        'IMOVEIS' => 'Imóveis',
     ];
 
     public static function categoriaNome(string $raw): ?string
     {
-        $raw = trim($raw);
+        return self::DIRETO[self::normalizar($raw)] ?? null;
+    }
 
-        return self::DIRETO[$raw] ?? null;
+    /**
+     * Casa sem se importar com caixa ou acento: um arquivo real do cliente
+     * trouxe "imovel", "VEÍCULO" e "IMÓVEIS" pra dizer a mesma coisa que
+     * "Imóvel"/"Veículo" (confirmado em 2026-12-03) — sem normalizar isso,
+     * a maior parte das linhas de um lote real cai em "precisa_revisao" por
+     * um detalhe de digitação, não por categoria de fato desconhecida.
+     */
+    private static function normalizar(string $valor): string
+    {
+        $valor = trim(mb_strtoupper($valor));
+
+        return strtr($valor, [
+            'Á' => 'A', 'À' => 'A', 'Â' => 'A', 'Ã' => 'A',
+            'É' => 'E', 'Ê' => 'E',
+            'Í' => 'I',
+            'Ó' => 'O', 'Õ' => 'O', 'Ô' => 'O',
+            'Ú' => 'U',
+            'Ç' => 'C',
+        ]);
     }
 
     /**

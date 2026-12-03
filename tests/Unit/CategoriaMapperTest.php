@@ -15,6 +15,19 @@ class CategoriaMapperTest extends TestCase
         $this->assertSame('Veículos', CategoriaMapper::categoriaNome('Veículos'));
     }
 
+    /**
+     * Visto no arquivo real do cliente (2026-12-03): "imovel" (minúsculo,
+     * sem acento), "VEÍCULO" e "IMÓVEIS" em caixa alta, tudo a mesma coisa
+     * que "Imóvel"/"Veículo".
+     */
+    public function test_variantes_de_caixa_e_acento_mapeiam_para_os_nomes_mestre(): void
+    {
+        $this->assertSame('Imóveis', CategoriaMapper::categoriaNome('imovel'));
+        $this->assertSame('Imóveis', CategoriaMapper::categoriaNome('IMÓVEIS'));
+        $this->assertSame('Veículos', CategoriaMapper::categoriaNome('VEÍCULO'));
+        $this->assertSame('Veículos', CategoriaMapper::categoriaNome('veiculos'));
+    }
+
     public function test_rotulo_nao_reconhecido_devolve_null(): void
     {
         $this->assertNull(CategoriaMapper::categoriaNome('Veículos Pesados'));

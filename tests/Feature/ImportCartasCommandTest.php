@@ -251,6 +251,71 @@ class ImportCartasCommandTest extends TestCase
         $this->assertSame(1, Administradora::query()->where('slug', 'nova-financeira')->count());
     }
 
+    /**
+     * O arquivo real do cliente usa "ID / Código" numa célula só, em vez de
+     * colunas separadas "ID" e "Código". Sem reconhecer os pedaços do
+     * cabeçalho composto, toda linha vira "sem código" — foi exatamente o
+     * que aconteceu em produção (1082 de 1082 linhas ignoradas).
+     */
+    public function test_cabecalho_composto_id_codigo_e_reconhecido(): void
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setCellValue('A1', 'ID / Código');
+        $sheet->setCellValue('B1', 'Categoria');
+        $sheet->setCellValue('C1', 'Administradora');
+        $sheet->setCellValue('D1', 'Crédito');
+        $sheet->setCellValue('E1', 'Entrada');
+
+        $sheet->setCellValue('A2', 'REAL-001');
+        $sheet->setCellValue('B2', 'Veículo');
+        $sheet->setCellValue('C2', 'Porto Seguro');
+        $sheet->setCellValue('D2', 100_000);
+        $sheet->setCellValue('E2', 50_000);
+
+        (new Xlsx($spreadsheet))->save($this->caminhoArquivo);
+
+        $this->artisan('cartas:import', ['caminho' => $this->caminhoArquivo])->assertExitCode(0);
+
+        $this->assertDatabaseHas('cartas', ['codigo' => 'REAL-001']);
+    }
+
+    /**
+     * A coluna Saldo Devedor do arquivo real do cliente é uma fórmula
+     * ("=G2*H2", Parcelas × Prazo), não um número fixo. getValue() devolve
+     * a fórmula crua como string; sem usar o valor calculado, o campo some
+     * silenciosamente (parseMoeda não reconhece "=G2*H2" como número).
+     */
+    public function test_saldo_devedor_calculado_por_formula_e_lido_corretamente(): void
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setCellValue('A1', 'ID');
+        $sheet->setCellValue('B1', 'Categoria');
+        $sheet->setCellValue('C1', 'Administradora');
+        $sheet->setCellValue('D1', 'Crédito');
+        $sheet->setCellValue('E1', 'Entrada');
+        $sheet->setCellValue('F1', 'Saldo Devedor');
+        $sheet->setCellValue('G1', 'Parcelas');
+        $sheet->setCellValue('H1', 'Prazo');
+
+        $sheet->setCellValue('A2', 'FORMULA-001');
+        $sheet->setCellValue('B2', 'Veículo');
+        $sheet->setCellValue('C2', 'Porto Seguro');
+        $sheet->setCellValue('D2', 100_000);
+        $sheet->setCellValue('E2', 50_000);
+        $sheet->setCellValue('G2', 513);
+        $sheet->setCellValue('H2', 27);
+        $sheet->setCellValue('F2', '=G2*H2');
+
+        (new Xlsx($spreadsheet))->save($this->caminhoArquivo);
+
+        $this->artisan('cartas:import', ['caminho' => $this->caminhoArquivo])->assertExitCode(0);
+
+        $carta = Carta::query()->where('codigo', 'FORMULA-001')->firstOrFail();
+        $this->assertSame('13851.00', $carta->saldo_devedor);
+    }
+
     public function test_dry_run_nao_remove_nem_grava_nada(): void
     {
         $disponivelAntiga = Carta::factory()->create(['status' => 'disponivel']);
