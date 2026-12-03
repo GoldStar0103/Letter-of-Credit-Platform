@@ -90,6 +90,8 @@ class ImportacaoControllerTest extends TestCase
         ]);
 
         $response->assertRedirect(route('admin.importacoes.create'));
+        $response->assertSessionHas('status', 'Importação concluída.');
+        $response->assertSessionHas('resumo_importacao');
         $this->assertModelMissing($cartaAntiga);
         $this->assertDatabaseHas('cartas', ['codigo' => 'NOVA-001', 'status' => 'disponivel']);
     }

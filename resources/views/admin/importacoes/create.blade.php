@@ -14,8 +14,8 @@
             </x-alert>
         @endif
 
-        @if (session('status'))
-            <pre class="mb-6 overflow-x-auto rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm whitespace-pre-wrap shadow-sm">{{ session('status') }}</pre>
+        @if (session('resumo_importacao'))
+            <pre class="mb-6 overflow-x-auto rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm whitespace-pre-wrap shadow-sm">{{ session('resumo_importacao') }}</pre>
         @endif
 
         <x-card class="p-6">

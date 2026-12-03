@@ -138,8 +138,10 @@ class ImportCartasCommandTest extends TestCase
             ->count();
         DB::disableQueryLog();
 
-        // 1 select pra carregar o cache + 1 insert pra criar a Porto Seguro (nova no banco de teste).
-        $this->assertLessThanOrEqual(2, $consultasNaAdministradora);
+        // 1 select pra carregar o cache + firstOrCreate da Porto Seguro (nova no
+        // banco de teste): 1 select + 1 insert. O importante aqui é não escalar
+        // com as 50 linhas repetidas (o cache em memória garante isso).
+        $this->assertLessThanOrEqual(3, $consultasNaAdministradora);
         $this->assertSame(1, Administradora::query()->where('nome', 'Porto Seguro')->count());
         $this->assertSame(50, Carta::query()->where('administradora_id', Administradora::query()->where('nome', 'Porto Seguro')->value('id'))->count());
     }
@@ -207,6 +209,46 @@ class ImportCartasCommandTest extends TestCase
 
         $carta = Carta::query()->where('codigo', 'NOVA-001')->firstOrFail();
         $this->assertNull($carta->saldo_devedor);
+    }
+
+    /**
+     * credito/entrada são NOT NULL em cartas: sem a correção, inserir uma
+     * linha com uma dessas células vazia derruba a importação inteira com
+     * um erro de banco em vez de só ignorar a linha ruim.
+     */
+    public function test_linha_sem_credito_ou_entrada_valido_e_ignorada_sem_derrubar_a_importacao(): void
+    {
+        $this->criarPlanilha([
+            ['codigo' => 'SEM-CREDITO', 'categoria' => 'Veículos', 'credito' => null, 'entrada' => 50_000, 'administradora' => 'Porto Seguro'],
+            ['codigo' => 'SEM-ENTRADA', 'categoria' => 'Veículos', 'credito' => 100_000, 'entrada' => null, 'administradora' => 'Porto Seguro'],
+            ['codigo' => 'OK-001', 'categoria' => 'Veículos', 'credito' => 100_000, 'entrada' => 50_000, 'administradora' => 'Porto Seguro'],
+        ]);
+
+        $this->artisan('cartas:import', ['caminho' => $this->caminhoArquivo])->assertExitCode(0);
+
+        $this->assertDatabaseMissing('cartas', ['codigo' => 'SEM-CREDITO']);
+        $this->assertDatabaseMissing('cartas', ['codigo' => 'SEM-ENTRADA']);
+        $this->assertDatabaseHas('cartas', ['codigo' => 'OK-001']);
+    }
+
+    /**
+     * Uma administradora nova (fora dos aliases conhecidos) não tem a
+     * caixa normalizada — então a mesma administradora escrita diferente
+     * em duas linhas gera o mesmo slug. Sem firstOrCreate pelo slug, a
+     * segunda linha quebraria a importação na constraint unique.
+     */
+    public function test_administradora_nova_com_caixa_diferente_entre_linhas_nao_quebra_a_importacao(): void
+    {
+        $this->criarPlanilha([
+            ['codigo' => 'NOVA-001', 'categoria' => 'Veículos', 'credito' => 100_000, 'entrada' => 50_000, 'administradora' => 'Nova Financeira'],
+            ['codigo' => 'NOVA-002', 'categoria' => 'Veículos', 'credito' => 90_000, 'entrada' => 40_000, 'administradora' => 'NOVA FINANCEIRA'],
+        ]);
+
+        $this->artisan('cartas:import', ['caminho' => $this->caminhoArquivo])->assertExitCode(0);
+
+        $this->assertDatabaseHas('cartas', ['codigo' => 'NOVA-001']);
+        $this->assertDatabaseHas('cartas', ['codigo' => 'NOVA-002']);
+        $this->assertSame(1, Administradora::query()->where('slug', 'nova-financeira')->count());
     }
 
     public function test_dry_run_nao_remove_nem_grava_nada(): void

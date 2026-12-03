@@ -30,11 +30,18 @@ class ImportacaoController extends Controller
 
         $saida = new BufferedOutput;
 
-        Artisan::call('cartas:import', [
+        $sucesso = Artisan::call('cartas:import', [
             'caminho' => $caminhoAbsoluto,
             '--dry-run' => $request->boolean('dry_run'),
-        ], $saida);
+        ], $saida) === 0;
 
-        return redirect()->route('admin.importacoes.create')->with('status', trim($saida->fetch()));
+        $resumo = trim($saida->fetch());
+
+        // Chave separada de "status"/"erro": o layout já mostra essas duas
+        // como alerta de uma linha, então reaproveitá-las pro resumo (que é
+        // multi-linha, vindo do comando) duplicaria a mensagem na tela.
+        return redirect()->route('admin.importacoes.create')
+            ->with($sucesso ? 'status' : 'erro', $sucesso ? 'Importação concluída.' : 'Falha ao importar a planilha.')
+            ->with('resumo_importacao', $resumo);
     }
 }

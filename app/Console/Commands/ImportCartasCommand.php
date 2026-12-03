@@ -48,6 +48,13 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * disappear mid-negotiation just because the sheet changed) and then inserts
  * the file's rows as the new available catalog, tagged with an
  * import_batch_id for traceability.
+ *
+ * A row missing código, administradora, crédito or entrada is skipped and
+ * counted (not inserted) rather than attempted — crédito/entrada are NOT
+ * NULL on cartas, so inserting one with either blank would throw a DB error
+ * and, uncaught, blow up the whole run. Any other unexpected failure is
+ * caught too: the transaction is rolled back and the command fails cleanly
+ * instead of leaving a dangling transaction.
  */
 #[Signature('cartas:import {caminho} {--dry-run : Mostra o resumo sem gravar nada no banco}')]
 #[Description('Importa cartas a partir de uma planilha (carga inicial / bulk update)')]
@@ -58,6 +65,8 @@ class ImportCartasCommand extends Command
     private int $criadas = 0;
 
     private int $semCodigo = 0;
+
+    private int $semValorMonetario = 0;
 
     private int $precisaRevisao = 0;
 
@@ -92,14 +101,25 @@ class ImportCartasCommand extends Command
 
         DB::beginTransaction();
 
-        // Carga semanal completa: some o estoque ainda "disponivel" antes de
-        // inserir o arquivo novo. Cartas/junções já reservadas ou vendidas
-        // ficam intactas.
-        $this->juncoesRemovidas = Juncao::query()->where('status', 'disponivel')->delete();
-        $this->cartasRemovidas = Carta::query()->where('status', 'disponivel')->delete();
+        try {
+            // Carga semanal completa: some o estoque ainda "disponivel" antes de
+            // inserir o arquivo novo. Cartas/junções já reservadas ou vendidas
+            // ficam intactas.
+            $this->juncoesRemovidas = Juncao::query()->where('status', 'disponivel')->delete();
+            $this->cartasRemovidas = Carta::query()->where('status', 'disponivel')->delete();
 
-        foreach ($spreadsheet->getAllSheets() as $sheet) {
-            $this->importarAba($sheet);
+            foreach ($spreadsheet->getAllSheets() as $sheet) {
+                $this->importarAba($sheet);
+            }
+        } catch (\Throwable $e) {
+            // Sem isso, uma falha inesperada (ex: dado que a planilha não
+            // devia deixar passar) propagaria com a transação ainda aberta,
+            // em vez de desfazer a carga e avisar o admin com uma mensagem
+            // que faz sentido pra quem não é dev.
+            DB::rollBack();
+            $this->error("Falha ao importar: {$e->getMessage()}");
+
+            return self::FAILURE;
         }
 
         if ($dryRun) {
@@ -208,11 +228,29 @@ class ImportCartasCommand extends Command
             return;
         }
 
+        $credito = $this->parseMoeda($get('CREDITO'));
+        $entrada = $this->parseMoeda($get('ENTRADA'));
+
+        // credito/entrada são NOT NULL em cartas (ver migration): sem um dos
+        // dois a linha não é importável. Ignorar e contar aqui evita que o
+        // insert mais abaixo derrube a importação inteira com um erro de
+        // banco por uma única linha com a célula vazia.
+        if ($credito === null || $entrada === null) {
+            $this->semValorMonetario++;
+
+            return;
+        }
+
         $nomeAdministradora = AdministradoraNormalizer::canonicalName($administradoraRaw);
-        $administradora = $this->administradoras[$nomeAdministradora] ??= Administradora::query()->create([
-            'nome' => $nomeAdministradora,
-            'slug' => Str::slug($nomeAdministradora),
-        ]);
+        // firstOrCreate pelo slug (não create direto): nomes desconhecidos não
+        // são normalizados por caixa (ver AdministradoraNormalizer), então a
+        // mesma administradora nova escrita com caixas diferentes em linhas
+        // diferentes geraria o mesmo slug e quebraria a importação inteira na
+        // constraint unique de administradoras.slug.
+        $administradora = $this->administradoras[$nomeAdministradora] ??= Administradora::query()->firstOrCreate(
+            ['slug' => Str::slug($nomeAdministradora)],
+            ['nome' => $nomeAdministradora]
+        );
 
         $categoriaNome = CategoriaMapper::categoriaNome($categoriaBruta);
         $categoria = $categoriaNome !== null ? ($this->categorias[$categoriaNome] ?? null) : null;
@@ -228,8 +266,8 @@ class ImportCartasCommand extends Command
             'categoria_bruta' => $categoriaBruta,
             'precisa_revisao' => $precisaRevisao,
             'administradora_id' => $administradora->id,
-            'credito' => $this->parseMoeda($get('CREDITO')),
-            'entrada' => $this->parseMoeda($get('ENTRADA')),
+            'credito' => $credito,
+            'entrada' => $entrada,
             'saldo_devedor' => $this->parseMoeda($get('SALDO DEVEDOR')),
             'prazo_meses' => $this->parseInteiro($get('PRAZO')),
             'valor_parcela' => $this->parseMoeda($get('PARCELAS')),
@@ -321,6 +359,7 @@ class ImportCartasCommand extends Command
         $this->info("Junções removidas (estoque disponível substituído): {$this->juncoesRemovidas}");
         $this->info("Cartas criadas: {$this->criadas} (lote {$this->batchId})");
         $this->line("Linhas sem código/administradora (ignoradas): {$this->semCodigo}");
+        $this->line("Linhas sem crédito/entrada válidos (ignoradas): {$this->semValorMonetario}");
         $this->line("Cartas marcadas para revisão de categoria (categoria não reconhecida): {$this->precisaRevisao}");
     }
 }
